@@ -310,7 +310,7 @@ export default function Layout() {
     <div className="min-h-dvh">
       {festival && <FestiveScene themeKey={festival.themeKey} className="fixed inset-0 z-0 opacity-55" />}
       <aside className={cn('fixed inset-y-3 left-3 z-30 hidden rounded-3xl shadow-[0_24px_60px_-24px_color-mix(in_oklab,var(--brand-deep)_75%,transparent)] transition-[width] duration-300 ease-out lg:block', rail ? 'w-20' : 'w-64')}>
-        <Sidebar rail={rail} onToggleRail={() => setRail(!rail)} />
+        <Sidebar rail={rail} onToggleRail={() => setRail(!rail)} onNavigate={() => { if (!rail) setRail(true) }} />
         <button type="button" onClick={() => setRail(!rail)} aria-label={rail ? 'Expand menu' : 'Collapse menu'} title={`${rail ? 'Expand' : 'Collapse'} menu (Ctrl B)`}
           className="absolute top-[30px] -right-3 z-10 grid size-6 cursor-pointer place-items-center rounded-full bg-surface text-fg shadow-[0_4px_12px_-2px_color-mix(in_oklab,var(--brand-deep)_45%,transparent)] ring-1 ring-border transition hover:scale-110 hover:text-brand-600">
           <ChevronRight className={cn('size-3.5 transition-transform duration-300', !rail && 'rotate-180')} />
