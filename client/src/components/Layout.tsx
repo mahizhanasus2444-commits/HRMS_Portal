@@ -328,8 +328,8 @@ export default function Layout() {
 
       <div className={cn('relative z-[1] transition-[padding] duration-300 ease-out', rail ? 'lg:pl-[6.5rem]' : 'lg:pl-[17.5rem]')}>
         <div className="sticky top-0 z-20 pt-3 pb-1 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-4 before:-z-10 before:bg-gradient-to-b before:from-bg before:from-60% before:to-transparent">
-        <header className="relative mx-3 flex h-15 items-center gap-3 overflow-hidden rounded-2xl border bg-surface/90 backdrop-blur-xl border-border/70 px-3 shadow-[0_10px_30px_-18px_color-mix(in_oklab,var(--brand-deep)_35%,transparent)] sm:px-4 lg:mr-5 lg:ml-0">
-          {festival && <TopDecor themeKey={festival.themeKey} />}
+        <header className="relative mx-3 flex h-15 items-center gap-3 rounded-2xl border bg-surface/90 backdrop-blur-xl border-border/70 px-3 shadow-[0_10px_30px_-18px_color-mix(in_oklab,var(--brand-deep)_35%,transparent)] sm:px-4 lg:mr-5 lg:ml-0">
+          {festival && <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"><TopDecor themeKey={festival.themeKey} /></div>}
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><MenuIcon className="size-5" /></Button>
           <div className="hidden min-w-0 shrink-0 items-center gap-2.5 md:flex">
             {meta && <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand-50 to-fuchsia-50 text-brand-600 ring-1 ring-brand-100 ring-inset dark:from-brand-500/15 dark:to-fuchsia-500/10 dark:text-brand-300 dark:ring-brand-500/20 [&>svg]:size-4.5">{meta.item.icon}</span>}
