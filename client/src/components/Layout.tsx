@@ -43,7 +43,11 @@ function Sidebar({ onNavigate, rail = false, onToggleRail }: { onNavigate?: () =
       {festival && <FestiveLayer theme={festival.theme} density={0.35} />}
 
       <div className={cn('relative flex h-18 items-center gap-3', rail ? 'justify-center px-2' : 'px-5')}>
-        <div className="relative grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-gradient font-display text-[15px] font-extrabold shadow-[0_8px_24px_-6px_var(--brand-glow)] ring-1 ring-[color-mix(in_oklab,var(--brand-accent)_55%,transparent)]">
+        <div role={rail && onToggleRail ? 'button' : undefined} tabIndex={rail && onToggleRail ? 0 : undefined}
+          onClick={rail ? onToggleRail : undefined} onKeyDown={(e) => { if (rail && onToggleRail && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onToggleRail() } }}
+          title={rail ? 'Expand menu' : undefined}
+          className={cn('relative grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-gradient font-display text-[15px] font-extrabold shadow-[0_8px_24px_-6px_var(--brand-glow)] ring-1 ring-[color-mix(in_oklab,var(--brand-accent)_55%,transparent)]',
+            rail && onToggleRail && 'cursor-pointer transition hover:scale-105')}>
           {festival ? <span className="text-lg">{festival.theme.emoji}</span> : monogram}
         </div>
         {!rail && (
@@ -291,6 +295,13 @@ export default function Layout() {
   const [path, setPath] = useState(location.pathname)
   if (path !== location.pathname) { setPath(location.pathname); setMobileOpen(false) }
   useEffect(() => { window.scrollTo({ top: 0 }) }, [location.pathname])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setRail(!rail) }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  })
   const meta = routeMeta(location.pathname)
   const { festival, branding, festiveOn, setFestiveOn } = useBrand()
   if (!user) return null
@@ -300,6 +311,10 @@ export default function Layout() {
       {festival && <FestiveScene themeKey={festival.themeKey} className="fixed inset-0 z-0 opacity-55" />}
       <aside className={cn('fixed inset-y-3 left-3 z-30 hidden rounded-3xl shadow-[0_24px_60px_-24px_color-mix(in_oklab,var(--brand-deep)_75%,transparent)] transition-[width] duration-300 ease-out lg:block', rail ? 'w-20' : 'w-64')}>
         <Sidebar rail={rail} onToggleRail={() => setRail(!rail)} />
+        <button type="button" onClick={() => setRail(!rail)} aria-label={rail ? 'Expand menu' : 'Collapse menu'} title={`${rail ? 'Expand' : 'Collapse'} menu (Ctrl B)`}
+          className="absolute top-[30px] -right-3 z-10 grid size-6 cursor-pointer place-items-center rounded-full bg-surface text-fg shadow-[0_4px_12px_-2px_color-mix(in_oklab,var(--brand-deep)_45%,transparent)] ring-1 ring-border transition hover:scale-110 hover:text-brand-600">
+          <ChevronRight className={cn('size-3.5 transition-transform duration-300', !rail && 'rotate-180')} />
+        </button>
       </aside>
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
