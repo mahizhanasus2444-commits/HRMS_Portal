@@ -1,3 +1,6 @@
+import { toast } from 'sonner'
+import { MockMiss, mockGet, mockWrite, preloadMock } from './mock'
+
 /**
  * Tiny fetch client.
  * - Access token lives in memory only (never localStorage) → XSS can't lift a long-lived token.
@@ -25,12 +28,16 @@ let onSessionExpired: (() => void) | null = null
 /** True for front-end-only builds (Vercel): no request ever goes to /api. */
 const NO_BACKEND = import.meta.env.VITE_NO_BACKEND === 'true'
 let offline = NO_BACKEND
+if (NO_BACKEND) preloadMock()
 
 export const tokenStore = {
   set(token: string | null) { accessToken = token },
   get: () => accessToken,
   onExpired(cb: () => void) { onSessionExpired = cb },
-  setOffline(v: boolean) { offline = v || NO_BACKEND },
+  setOffline(v: boolean) {
+    offline = v || NO_BACKEND
+    if (offline) preloadMock()
+  },
 }
 
 let refreshInFlight: Promise<AuthResponse | null> | null = null
@@ -63,8 +70,8 @@ async function tryRefresh(): Promise<boolean> {
 type Body = BodyInit | object | undefined
 
 async function request<T>(method: string, url: string, body?: Body, retry = true): Promise<T> {
-  // Offline demo sign-in: never call the backend.
-  if (offline) throw new ApiError(503, 'Offline demo: no backend is connected.')
+  // Offline demo: answer from the bundled demo data, never call the backend.
+  if (offline) return offlineRequest<T>(method, url, body)
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
   let payload: BodyInit | undefined
@@ -88,6 +95,22 @@ async function request<T>(method: string, url: string, body?: Body, retry = true
   return (type.includes('json') ? res.json() : res.text()) as Promise<T>
 }
 
+let warnedDemoWrite = false
+
+async function offlineRequest<T>(method: string, url: string, body?: Body): Promise<T> {
+  if (method === 'GET') {
+    try { return await mockGet<T>(url) } catch (e) {
+      if (e instanceof MockMiss) throw new ApiError(404, 'This view has no demo data yet.')
+      throw e
+    }
+  }
+  if (!warnedDemoWrite) {
+    warnedDemoWrite = true
+    toast.info('Demo mode: changes are not saved.')
+  }
+  return mockWrite<T>(method, body)
+}
+
 async function toError(res: Response): Promise<ApiError> {
   let message = res.statusText || 'Request failed'
   let fields: Record<string, string[]> = {}
@@ -108,7 +131,7 @@ export const api = {
   del: <T = void>(url: string) => request<T>('DELETE', url),
   /** Authenticated file download (CSV exports etc.). */
   async download(url: string, fallbackName: string) {
-    if (offline) throw new ApiError(503, 'Offline demo: no backend is connected.')
+    if (offline) throw new ApiError(503, 'Export is not available in the demo.')
     const go = () => fetch(url, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, credentials: 'same-origin' })
     let res = await go()
     if (res.status === 401 && (await tryRefresh())) res = await go()

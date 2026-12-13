@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { mockGet } from './mock'
 import { api, ApiError, refreshSession, tokenStore, type AuthResponse, type Me } from './api'
 
 interface AuthState {
@@ -21,7 +22,7 @@ const AuthContext = createContext<AuthState | null>(null)
  * When it is not set, the demo login below is used; set VITE_OFFLINE_LOGIN=off to disable offline sign-in.
  * Anything in VITE_* ends up in the public JS bundle, so only use a throwaway demo password here.
  */
-const OFFLINE_KEY = 'auth.offline'
+const OFFLINE_KEY = 'auth.offline.v2'
 const DEFAULT_OFFLINE_LOGIN = 'jose:jose@1441'
 const OFFLINE_LOGIN = parseOfflineLogin((import.meta.env.VITE_OFFLINE_LOGIN as string | undefined) ?? DEFAULT_OFFLINE_LOGIN)
 
@@ -69,7 +70,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string, company?: string) => {
     if (matchesOffline(email, password)) {
-      const me = offlineUser(email.trim(), company)
+      // Use the demo profile so the dashboard, leave balances etc. belong to the signed-in person.
+      const demo = await mockGet<Me>('/api/auth/me').catch(() => null)
+      const me = demo ? { ...demo, mustChangePassword: false, companyCode: company ?? demo.companyCode } : offlineUser(email.trim(), company)
       localStorage.setItem(OFFLINE_KEY, JSON.stringify(me))
       tokenStore.setOffline(true)
       qc.clear()

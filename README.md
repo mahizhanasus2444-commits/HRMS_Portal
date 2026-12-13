@@ -111,3 +111,10 @@ Payroll (salary structure, payslips, TDS), document vault with secure uploads, e
 `server/appsettings.Development.json` is not committed because it holds secrets. Copy
 `server/appsettings.Development.example.json` to `server/appsettings.Development.json` and fill in
 a JWT signing key (at least 32 characters), the demo-account password and any dev logins.
+
+## Offline demo (no backend)
+
+Builds made on Vercel (or with `VITE_NO_BACKEND=true`) never call the API. Every request is answered from
+`client/src/lib/mock/data.json`, responses recorded from the local demo server (fictional seed data).
+Changes made in the demo are accepted but not saved. To refresh the data, run the API with seed data on
+port 5099 and run `client/scripts/capture-mock.cjs` (usage is at the top of the file).
