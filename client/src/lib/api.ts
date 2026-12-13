@@ -38,6 +38,7 @@ let refreshInFlight: Promise<AuthResponse | null> | null = null
  * because the server rotates refresh tokens and treats reuse of an old one as theft (revoking the session).
  */
 export function refreshSession(): Promise<AuthResponse | null> {
+  if (offline) return Promise.resolve(null)
   refreshInFlight ??= (async () => {
     try {
       const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
@@ -60,6 +61,8 @@ async function tryRefresh(): Promise<boolean> {
 type Body = BodyInit | object | undefined
 
 async function request<T>(method: string, url: string, body?: Body, retry = true): Promise<T> {
+  // Offline demo sign-in: never call the backend.
+  if (offline) throw new ApiError(503, 'Offline demo: no backend is connected.')
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
   let payload: BodyInit | undefined
@@ -103,6 +106,7 @@ export const api = {
   del: <T = void>(url: string) => request<T>('DELETE', url),
   /** Authenticated file download (CSV exports etc.). */
   async download(url: string, fallbackName: string) {
+    if (offline) throw new ApiError(503, 'Offline demo: no backend is connected.')
     const go = () => fetch(url, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, credentials: 'same-origin' })
     let res = await go()
     if (res.status === 401 && (await tryRefresh())) res = await go()

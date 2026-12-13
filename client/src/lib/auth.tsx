@@ -16,12 +16,22 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null)
 
 /**
- * Sign-in that works without the backend (front-end only demo). Enabled only when
- * VITE_OFFLINE_LOGIN=login:password is set: locally in client/.env.local (git-ignored), on Vercel as a
- * project environment variable. The value is compiled into the public JS bundle, so use a throwaway password.
+ * Temporary front-end-only sign-in (no backend, no database).
+ * VITE_OFFLINE_LOGIN = "login:password" (set it in client/.env.local or in Vercel's Environment Variables).
+ * When it is not set, the demo login below is used; set VITE_OFFLINE_LOGIN=off to disable offline sign-in.
+ * Anything in VITE_* ends up in the public JS bundle, so only use a throwaway demo password here.
  */
 const OFFLINE_KEY = 'auth.offline'
-const OFFLINE_LOGIN = import.meta.env.VITE_OFFLINE_LOGIN as string | undefined
+const DEFAULT_OFFLINE_LOGIN = 'jose:jose@1441'
+const OFFLINE_LOGIN = parseOfflineLogin((import.meta.env.VITE_OFFLINE_LOGIN as string | undefined) ?? DEFAULT_OFFLINE_LOGIN)
+
+function parseOfflineLogin(raw: string): { login: string; password: string } | null {
+  const v = raw.trim().replace(/^['"]|['"]$/g, '')
+  if (!v || v.toLowerCase() === 'off' || v.toLowerCase() === 'false') return null
+  const i = v.indexOf(':')
+  if (i <= 0) return null
+  return { login: v.slice(0, i).trim().toLowerCase(), password: v.slice(i + 1) }
+}
 
 function offlineUser(login: string, company?: string): Me {
   const name = login.charAt(0).toUpperCase() + login.slice(1)
@@ -32,18 +42,20 @@ function offlineUser(login: string, company?: string): Me {
 }
 
 function matchesOffline(login: string, password: string) {
-  if (!OFFLINE_LOGIN) return false
-  const i = OFFLINE_LOGIN.indexOf(':')
-  return i > 0 && login.trim().toLowerCase() === OFFLINE_LOGIN.slice(0, i).toLowerCase() && password === OFFLINE_LOGIN.slice(i + 1)
+  return !!OFFLINE_LOGIN && login.trim().toLowerCase() === OFFLINE_LOGIN.login && password === OFFLINE_LOGIN.password
 }
 
 function storedOfflineUser(): Me | null {
   if (!OFFLINE_LOGIN) return null
-  try { return JSON.parse(sessionStorage.getItem(OFFLINE_KEY) ?? 'null') as Me | null } catch { return null }
+  try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) ?? 'null') as Me | null } catch { return null }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<Me | null>(storedOfflineUser)
+  const [user, setUser] = useState<Me | null>(() => {
+    const u = storedOfflineUser()
+    if (u) tokenStore.setOffline(true)
+    return u
+  })
   const [loading, setLoading] = useState(() => !storedOfflineUser())
   const qc = useQueryClient()
 
@@ -58,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string, company?: string) => {
     if (matchesOffline(email, password)) {
       const me = offlineUser(email.trim(), company)
-      sessionStorage.setItem(OFFLINE_KEY, JSON.stringify(me))
+      localStorage.setItem(OFFLINE_KEY, JSON.stringify(me))
       tokenStore.setOffline(true)
       qc.clear()
       setUser(me)
@@ -72,8 +84,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [qc])
 
   const logout = useCallback(async () => {
-    if (sessionStorage.getItem(OFFLINE_KEY)) {
-      sessionStorage.removeItem(OFFLINE_KEY)
+    if (localStorage.getItem(OFFLINE_KEY)) {
+      localStorage.removeItem(OFFLINE_KEY)
       tokenStore.setOffline(false)
       qc.clear()
       setUser(null)
