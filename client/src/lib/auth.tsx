@@ -16,11 +16,12 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null)
 
 /**
- * Dev-only sign-in that works without the backend. Set VITE_OFFLINE_LOGIN=login:password in
- * client/.env.development.local (git-ignored). Never active in production builds.
+ * Sign-in that works without the backend (front-end only demo). Enabled only when
+ * VITE_OFFLINE_LOGIN=login:password is set: locally in client/.env.local (git-ignored), on Vercel as a
+ * project environment variable. The value is compiled into the public JS bundle, so use a throwaway password.
  */
 const OFFLINE_KEY = 'auth.offline'
-const OFFLINE_LOGIN = import.meta.env.DEV ? (import.meta.env.VITE_OFFLINE_LOGIN as string | undefined) : undefined
+const OFFLINE_LOGIN = import.meta.env.VITE_OFFLINE_LOGIN as string | undefined
 
 function offlineUser(login: string, company?: string): Me {
   const name = login.charAt(0).toUpperCase() + login.slice(1)
