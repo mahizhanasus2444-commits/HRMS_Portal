@@ -21,11 +21,14 @@ export class ApiError extends Error {
 let accessToken: string | null = null
 let refreshing: Promise<boolean> | null = null
 let onSessionExpired: (() => void) | null = null
+/** Dev-only offline sign-in (no backend): API failures must not sign the user out. */
+let offline = false
 
 export const tokenStore = {
   set(token: string | null) { accessToken = token },
   get: () => accessToken,
   onExpired(cb: () => void) { onSessionExpired = cb },
+  setOffline(v: boolean) { offline = v },
 }
 
 let refreshInFlight: Promise<AuthResponse | null> | null = null
@@ -69,8 +72,10 @@ async function request<T>(method: string, url: string, body?: Body, retry = true
 
   if (res.status === 401 && retry && !url.startsWith('/api/auth/')) {
     if (await tryRefresh()) return request<T>(method, url, body, false)
-    accessToken = null
-    onSessionExpired?.()
+    if (!offline) {
+      accessToken = null
+      onSessionExpired?.()
+    }
   }
   if (!res.ok) throw await toError(res)
   if (res.status === 204) return undefined as T

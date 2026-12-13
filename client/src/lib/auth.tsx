@@ -15,18 +15,54 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null)
 
+/**
+ * Dev-only sign-in that works without the backend. Set VITE_OFFLINE_LOGIN=login:password in
+ * client/.env.development.local (git-ignored). Never active in production builds.
+ */
+const OFFLINE_KEY = 'auth.offline'
+const OFFLINE_LOGIN = import.meta.env.DEV ? (import.meta.env.VITE_OFFLINE_LOGIN as string | undefined) : undefined
+
+function offlineUser(login: string, company?: string): Me {
+  const name = login.charAt(0).toUpperCase() + login.slice(1)
+  return {
+    userId: 0, employeeId: 0, name, email: login, role: 'Admin', designation: 'Administrator',
+    department: 'Management', mustChangePassword: false, companyCode: company ?? null,
+  }
+}
+
+function matchesOffline(login: string, password: string) {
+  if (!OFFLINE_LOGIN) return false
+  const i = OFFLINE_LOGIN.indexOf(':')
+  return i > 0 && login.trim().toLowerCase() === OFFLINE_LOGIN.slice(0, i).toLowerCase() && password === OFFLINE_LOGIN.slice(i + 1)
+}
+
+function storedOfflineUser(): Me | null {
+  if (!OFFLINE_LOGIN) return null
+  try { return JSON.parse(sessionStorage.getItem(OFFLINE_KEY) ?? 'null') as Me | null } catch { return null }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<Me | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState<Me | null>(storedOfflineUser)
+  const [loading, setLoading] = useState(() => !storedOfflineUser())
   const qc = useQueryClient()
 
   useEffect(() => {
     tokenStore.onExpired(() => { setUser(null); qc.clear() })
+    const offline = storedOfflineUser()
+    if (offline) { tokenStore.setOffline(true); return }
     // Restore the session from the httpOnly refresh cookie.
     refreshSession().then((r) => setUser(r?.user ?? null)).finally(() => setLoading(false))
   }, [qc])
 
   const login = useCallback(async (email: string, password: string, company?: string) => {
+    if (matchesOffline(email, password)) {
+      const me = offlineUser(email.trim(), company)
+      sessionStorage.setItem(OFFLINE_KEY, JSON.stringify(me))
+      tokenStore.setOffline(true)
+      qc.clear()
+      setUser(me)
+      return me
+    }
     const r = await api.post<AuthResponse>('/api/auth/login', { email, password, company })
     tokenStore.set(r.accessToken)
     qc.clear()
@@ -35,6 +71,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [qc])
 
   const logout = useCallback(async () => {
+    if (sessionStorage.getItem(OFFLINE_KEY)) {
+      sessionStorage.removeItem(OFFLINE_KEY)
+      tokenStore.setOffline(false)
+      qc.clear()
+      setUser(null)
+      return
+    }
     try { await api.post('/api/auth/logout') } finally {
       tokenStore.set(null)
       qc.clear()
