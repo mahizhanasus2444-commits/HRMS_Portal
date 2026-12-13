@@ -58,7 +58,15 @@ function Sidebar({ onNavigate, rail = false, onToggleRail }: { onNavigate?: () =
         )}
       </div>
 
-      <nav className={cn('relative flex-1 overflow-x-hidden overflow-y-auto py-2 [scrollbar-color:rgb(255_255_255/0.15)_transparent]', rail ? 'space-y-3 px-2' : 'space-y-3 px-3')}>
+      <button type="button" onClick={() => { onNavigate?.(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true })) }}
+        title="Search (Ctrl K)" aria-label="Search pages and people"
+        className={cn('relative mb-2 flex cursor-pointer items-center rounded-[13px] bg-white/[0.05] text-[13px] text-white/55 ring-1 ring-white/10 transition hover:bg-white/[0.09] hover:text-white/80 [&>svg]:size-4',
+          rail ? 'mx-auto size-10 justify-center' : 'mx-4 gap-2.5 px-3 py-2.5')}>
+        <Search />
+        {!rail && <><span className="flex-1 text-left">Jump to…</span><kbd className="rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[10px] text-white/60">Ctrl K</kbd></>}
+      </button>
+
+      <nav className={cn('relative flex-1 overflow-x-hidden overflow-y-auto py-2 [scrollbar-color:rgb(255_255_255/0.15)_transparent]', rail ? 'space-y-3 px-2' : 'space-y-2.5 px-3')}>
         {groups.map((g) => {
           const isClosed = !rail && closed.includes(g.title) && !g.items.some((i) => location.pathname === i.to || location.pathname.startsWith(i.to + '/'))
           return (
@@ -74,19 +82,22 @@ function Sidebar({ onNavigate, rail = false, onToggleRail }: { onNavigate?: () =
                 <div className="space-y-0.5 overflow-hidden">
                   {g.items.map((i) => (
                     <NavLink key={i.to} to={i.to} end={i.end} onClick={onNavigate} title={rail ? i.label : undefined}
-                      className={({ isActive }) => cn('group relative flex items-center rounded-xl text-[13.5px] font-medium transition-all duration-200 [&>svg]:size-[18px] [&>svg]:shrink-0',
-                        rail ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5',
+                      className={({ isActive }) => cn('group relative flex items-center rounded-[14px] text-[13.5px] font-medium transition-all duration-200',
+                        rail ? 'justify-center p-1.5' : 'gap-3 px-2 py-1.5',
                         isActive
-                          ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_8px_24px_-12px_color-mix(in_oklab,var(--brand)_90%,transparent)] [&>svg]:text-brand-200'
-                          : 'text-white/65 hover:bg-white/[0.06] hover:text-white')}>
+                          ? 'bg-gradient-to-r from-white/[0.14] to-white/[0.04] text-white ring-1 ring-white/15'
+                          : 'text-white/70 hover:bg-white/[0.06] hover:text-white')}>
                       {({ isActive }) => (
                         <>
-                          {isActive && <span className={cn('absolute top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-cyan-300 via-brand-300 to-fuchsia-400 shadow-[0_0_12px_rgb(181_165_255/0.9)]', rail ? '-left-2' : '-left-3')} />}
-                          {i.icon}
+                          {isActive && <span className={cn('absolute top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-gold-400 shadow-[0_0_12px_var(--brand-accent)]', rail ? '-left-2' : '-left-3')} />}
+                          <span className={cn('grid size-8 shrink-0 place-items-center rounded-[10px] transition-all duration-200 [&>svg]:size-[17px]',
+                            isActive
+                              ? 'bg-brand-gradient text-white shadow-[0_6px_16px_-6px_var(--brand-glow)] ring-1 ring-white/20'
+                              : 'bg-white/[0.05] text-white/70 group-hover:bg-white/[0.09] group-hover:text-white')}>{i.icon}</span>
                           {!rail && <span className="flex-1 truncate">{i.label}</span>}
                           {!!i.count && (rail
                             ? <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-rose-500 shadow-[0_0_8px_rgb(244_63_94/0.9)]" />
-                            : <span className="rounded-full bg-gradient-to-r from-rose-500 to-pink-500 px-1.75 py-0.5 text-[10px] font-bold text-white tabular shadow-[0_4px_12px_-2px_rgb(244_63_94/0.6)]">{i.count}</span>)}
+                            : <span className={cn('rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular', isActive ? 'bg-gold-400 text-[var(--brand-deep)] shadow-[0_4px_12px_-4px_var(--brand-accent)]' : 'bg-white/[0.12] text-white/85')}>{i.count}</span>)}
                         </>
                       )}
                     </NavLink>

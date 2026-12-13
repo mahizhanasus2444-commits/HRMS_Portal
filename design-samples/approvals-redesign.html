@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>STS People · Approvals (design sample)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root {
+    --brand: #9b2348; --deep: #3b0a1b; --glow: #d9577f; --gold: #d8a75e;
+    --ink: #2a0f1a; --muted: #7d6870; --line: #efe3e7; --card: #ffffff; --bg: #f8f3f5;
+  }
+  * { box-sizing: border-box; margin: 0 }
+  body { font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--bg); min-height: 100vh; -webkit-font-smoothing: antialiased }
+  h1, h2, h3, .display { font-family: 'Plus Jakarta Sans', Inter, sans-serif }
+  i[data-lucide], svg.lucide { width: 18px; height: 18px; stroke-width: 1.9 }
+  .app { display: grid; grid-template-columns: 272px 1fr; gap: 20px; padding: 14px; min-height: 100vh;
+    background: radial-gradient(900px 500px at 85% -10%, #f6d9e2 0%, transparent 60%), radial-gradient(700px 400px at 20% 110%, #f3e6d3 0%, transparent 60%), var(--bg) }
+
+  /* ---------- sidebar ---------- */
+  .side { position: sticky; top: 14px; height: calc(100vh - 28px); border-radius: 28px; color: #f7e9ee; padding: 18px 14px; display: flex; flex-direction: column; overflow: hidden;
+    background: radial-gradient(420px 260px at 0% 0%, #7a1d3d 0%, transparent 70%), radial-gradient(300px 300px at 100% 100%, #5a1530 0%, transparent 70%), linear-gradient(180deg, #34091a, #24060f);
+    box-shadow: 0 30px 60px -30px #3b0a1b, inset 0 1px 0 #ffffff14 }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 18px }
+  .logo { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font: 800 16px 'Plus Jakarta Sans'; color: #fff;
+    background: linear-gradient(135deg, var(--glow), var(--brand)); box-shadow: 0 8px 22px -6px var(--glow), inset 0 0 0 1px #ffffff33 }
+  .brand b { font: 800 16px 'Plus Jakarta Sans'; letter-spacing: -.01em } .brand b span { color: var(--gold) }
+  .brand small { display: block; font-size: 11.5px; color: #f7e9ee88; margin-top: 1px }
+  .cmd { display: flex; align-items: center; gap: 8px; margin: 0 4px 14px; padding: 9px 11px; border-radius: 13px; background: #ffffff0d; box-shadow: inset 0 0 0 1px #ffffff14; color: #f7e9ee99; font-size: 13px }
+  .cmd kbd { margin-left: auto; font: 500 10.5px Inter; padding: 2px 6px; border-radius: 6px; background: #ffffff14; color: #f7e9eebb }
+  .nav { flex: 1; overflow: auto; padding: 0 2px; scrollbar-width: none }
+  .sec { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #f7e9ee55; padding: 14px 12px 6px }
+  .item { position: relative; display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 500; color: #f7e9eecc; cursor: pointer; transition: .15s }
+  .item:hover { background: #ffffff0f; color: #fff }
+  .item .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: #ffffff0a; color: #f7e9eebb }
+  .item .count { margin-left: auto; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #ffffff14; color: #f7e9eecc }
+  .item.active { color: #fff; background: linear-gradient(90deg, #ffffff1f, #ffffff08); box-shadow: inset 0 0 0 1px #ffffff1f }
+  .item.active::before { content: ''; position: absolute; left: -2px; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: var(--gold); box-shadow: 0 0 12px var(--gold) }
+  .item.active .ic { background: linear-gradient(135deg, var(--glow), var(--brand)); color: #fff; box-shadow: 0 6px 16px -6px var(--glow) }
+  .item.active .count { background: var(--gold); color: #3b0a1b }
+  .me { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px; border-radius: 16px; background: #ffffff0d; box-shadow: inset 0 0 0 1px #ffffff14 }
+  .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 13px 'Plus Jakarta Sans'; color: #fff; flex: none }
+  .me b { font-size: 13px } .me small { display: block; font-size: 11px; color: #f7e9ee88 }
+  .me .out { margin-left: auto; color: #f7e9ee99 }
+
+  /* ---------- main ---------- */
+  main { min-width: 0; padding: 4px 6px 40px }
+  .top { display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 8px 0 4px }
+  .crumb { font-size: 12.5px; color: var(--muted) } .crumb b { color: var(--ink); font-weight: 600 }
+  .search { margin-left: auto; display: flex; align-items: center; gap: 8px; width: 340px; padding: 10px 14px; border-radius: 14px; background: #ffffffcc; box-shadow: 0 0 0 1px var(--line), 0 6px 20px -14px #3b0a1b55; color: var(--muted); font-size: 13px; backdrop-filter: blur(10px) }
+  .iconbtn { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: #ffffffcc; box-shadow: 0 0 0 1px var(--line); color: var(--ink); position: relative }
+  .dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 2px #fff }
+
+  .hero { position: relative; margin-top: 10px; border-radius: 28px; padding: 26px 28px; color: #fff; overflow: hidden;
+    background: radial-gradient(600px 300px at 100% 0%, #d9577f66, transparent 60%), radial-gradient(500px 280px at 0% 100%, #d8a75e33, transparent 60%), linear-gradient(120deg, #3b0a1b, #7a1a3a 60%, #9b2348);
+    box-shadow: 0 30px 60px -34px #3b0a1b }
+  .hero::after { content: ''; position: absolute; inset: 0; background-image: linear-gradient(#ffffff0a 1px, transparent 1px), linear-gradient(90deg, #ffffff0a 1px, transparent 1px); background-size: 28px 28px; mask-image: linear-gradient(90deg, #000, transparent 70%) }
+  .hero > * { position: relative; z-index: 1 }
+  .eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #ffe7c2; padding: 5px 10px; border-radius: 99px; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff26 }
+  .hero h1 { font-size: 34px; font-weight: 800; letter-spacing: -.02em; margin-top: 12px }
+  .hero p { color: #ffffffb8; margin-top: 4px; font-size: 14px }
+  .hero .actions { position: absolute; top: 26px; right: 28px; display: flex; gap: 10px }
+  .btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 13px; font: 600 13px Inter; border: 0; cursor: pointer }
+  .btn.glass { background: #ffffff1a; color: #fff; box-shadow: inset 0 0 0 1px #ffffff33 }
+  .btn.gold { background: linear-gradient(135deg, #f3d39a, var(--gold)); color: #3b0a1b; box-shadow: 0 10px 24px -10px var(--gold) }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px }
+  .kpi { padding: 14px 16px; border-radius: 18px; background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff1f; backdrop-filter: blur(8px) }
+  .kpi small { font-size: 11.5px; color: #ffffffa6; display: flex; align-items: center; gap: 6px }
+  .kpi b { display: block; font: 800 26px 'Plus Jakarta Sans'; margin-top: 4px }
+  .kpi em { font-style: normal; font-size: 11.5px; color: #ffe7c2 }
+  .bar { height: 5px; border-radius: 9px; background: #ffffff1f; margin-top: 10px; overflow: hidden } .bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--gold), #fff3d6) }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; margin-top: 18px }
+  .panel { background: var(--card); border-radius: 24px; box-shadow: 0 0 0 1px var(--line), 0 20px 40px -30px #3b0a1b40 }
+  .tabs { display: flex; align-items: center; gap: 4px; padding: 10px 10px 0 }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px 12px 0 0; font-size: 13.5px; font-weight: 600; color: var(--muted); position: relative; cursor: pointer }
+  .tab .n { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: #f6eef1; color: var(--muted) }
+  .tab.on { color: var(--brand) } .tab.on .n { background: var(--brand); color: #fff }
+  .tab.on::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2.5px; border-radius: 3px; background: linear-gradient(90deg, var(--glow), var(--brand)) }
+  .filters { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); flex-wrap: wrap }
+  .seg { display: flex; padding: 3px; border-radius: 12px; background: #f6eef1 }
+  .seg span { padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--muted) }
+  .seg span.on { background: #fff; color: var(--ink); box-shadow: 0 2px 6px -2px #3b0a1b33 }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 11px; font-size: 12.5px; font-weight: 500; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); background: #fff }
+  .chip i, .chip svg { width: 14px; height: 14px }
+  .filters .sp { flex: 1 }
+  .bulk { display: flex; align-items: center; gap: 10px; margin: 12px 16px 4px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(90deg, #fbeef2, #fff6ec); box-shadow: inset 0 0 0 1px #f3d7df; font-size: 13px }
+  .bulk b { color: var(--brand) }
+  .bulk .btn { height: 32px; padding: 0 12px; border-radius: 10px; font-size: 12.5px }
+  .btn.ok { background: linear-gradient(135deg, #1fa971, #0f7a52); color: #fff; box-shadow: 0 8px 18px -10px #0f7a52 }
+  .btn.no { background: #fff; color: #b4233c; box-shadow: inset 0 0 0 1px #f2c9d1 }
+  .btn.ghost { background: transparent; color: var(--muted) }
+
+  .row { display: grid; grid-template-columns: 22px 46px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 18px; margin: 8px 10px; border-radius: 18px; transition: .15s; position: relative }
+  .row:hover { background: #fcf7f9; box-shadow: inset 0 0 0 1px var(--line) }
+  .row.sel { background: linear-gradient(90deg, #fbeef2, #fff); box-shadow: inset 0 0 0 1px #f0cdd7 }
+  .row.sel::before { content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 3px; background: var(--brand) }
+  .cb { width: 18px; height: 18px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px #d9c3cb; display: grid; place-items: center }
+  .cb.on { background: var(--brand); box-shadow: none; color: #fff } .cb svg { width: 12px; height: 12px; stroke-width: 3 }
+  .row .av { width: 46px; height: 46px; font-size: 14px; position: relative }
+  .row .av::after { content: ''; position: absolute; right: 0; bottom: 1px; width: 11px; height: 11px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 2px #fff }
+  .who { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap } .who b { font: 700 15px 'Plus Jakarta Sans' } .who small { font-size: 12px; color: var(--muted) }
+  .meta { display: flex; align-items: center; gap: 10px; margin-top: 7px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink) }
+  .meta .d { display: inline-flex; align-items: center; gap: 5px; color: #5d4a52 } .meta .d svg { width: 14px; height: 14px; color: var(--muted) }
+  .type { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600 }
+  .type::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+  .t-cl { background: #e9f8f0; color: #0f7a52 } .t-sl { background: #fff1e8; color: #c2410c } .t-el { background: #eaf1ff; color: #1d4ed8 } .t-co { background: #f3ecff; color: #6d28d9 }
+  .when { padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; background: #fff6e0; color: #a1620a; box-shadow: inset 0 0 0 1px #f6e1b0 }
+  .when.hot { background: #ffecef; color: #be123c; box-shadow: inset 0 0 0 1px #f8c9d3 }
+  .reason { margin-top: 6px; font-size: 13px; color: var(--muted) }
+  .acts { display: flex; gap: 8px; opacity: .0; transition: .15s } .row:hover .acts, .row.sel .acts { opacity: 1 }
+  .acts .btn { height: 36px; padding: 0 12px; border-radius: 11px; font-size: 12.5px }
+  .days { text-align: right; margin-right: 6px } .days b { display: block; font: 800 20px 'Plus Jakarta Sans'; color: var(--ink) } .days small { font-size: 11px; color: var(--muted) }
+  .right { display: flex; align-items: center; gap: 14px }
+
+  /* ---------- detail panel ---------- */
+  .detail { padding: 20px; position: sticky; top: 14px; align-self: start }
+  .dh { display: flex; align-items: center; gap: 12px } .dh .av { width: 52px; height: 52px; font-size: 16px }
+  .dh b { font: 700 16px 'Plus Jakarta Sans' } .dh small { display: block; font-size: 12px; color: var(--muted) }
+  .box { margin-top: 16px; padding: 14px; border-radius: 16px; background: #fbf7f8; box-shadow: inset 0 0 0 1px var(--line) }
+  .box h3 { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px }
+  .bal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center }
+  .bal div { padding: 10px 6px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--line) }
+  .bal b { display: block; font: 800 18px 'Plus Jakarta Sans' } .bal small { font-size: 11px; color: var(--muted) }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; font-size: 11px; color: var(--muted) }
+  .cal span { padding: 7px 0; border-radius: 9px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-weight: 600; font-size: 12px }
+  .cal span.r { background: linear-gradient(135deg, var(--glow), var(--brand)); color: #fff; box-shadow: none }
+  .cal span.o { background: #fff1e8; color: #c2410c; box-shadow: inset 0 0 0 1px #f8d9c2 }
+  .tl { position: relative; padding-left: 18px } .tl::before { content: ''; position: absolute; left: 5px; top: 4px; bottom: 4px; width: 2px; background: var(--line) }
+  .tl div { position: relative; font-size: 12.5px; margin-bottom: 10px } .tl div::before { content: ''; position: absolute; left: -17px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--brand) }
+  .tl small { display: block; color: var(--muted); font-size: 11.5px }
+  .dact { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px } .dact .btn { justify-content: center; height: 44px; border-radius: 14px; font-size: 13.5px }
+  textarea { width: 100%; margin-top: 12px; border: 0; border-radius: 13px; padding: 11px 13px; font: 13px Inter; background: #fbf7f8; box-shadow: inset 0 0 0 1px var(--line); resize: none; color: var(--ink) }
+  .note { font-size: 11.5px; color: var(--muted); margin-top: 10px; display: flex; gap: 6px; align-items: center }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- sidebar -->
+  <aside class="side">
+    <div class="brand"><div class="logo">S</div><div><b>STS <span>People</span></b><small>HR workspace</small></div></div>
+    <div class="cmd"><i data-lucide="search"></i> Jump to…<kbd>Ctrl K</kbd></div>
+    <nav class="nav">
+      <div class="sec">Overview</div>
+      <div class="item"><span class="ic"><i data-lucide="layout-grid"></i></span>Dashboard</div>
+      <div class="sec">My workspace</div>
+      <div class="item"><span class="ic"><i data-lucide="clock-3"></i></span>Attendance</div>
+      <div class="item"><span class="ic"><i data-lucide="timer"></i></span>Timesheet</div>
+      <div class="item"><span class="ic"><i data-lucide="plane"></i></span>Leave<span class="count">14d</span></div>
+      <div class="item"><span class="ic"><i data-lucide="hourglass"></i></span>Permissions</div>
+      <div class="item"><span class="ic"><i data-lucide="life-buoy"></i></span>Helpdesk<span class="count">1</span></div>
+      <div class="sec">Team</div>
+      <div class="item active"><span class="ic"><i data-lucide="inbox"></i></span>Approvals<span class="count">57</span></div>
+      <div class="item"><span class="ic"><i data-lucide="users"></i></span>Team attendance</div>
+      <div class="item"><span class="ic"><i data-lucide="calendar-range"></i></span>Shift roster</div>
+      <div class="sec">HR</div>
+      <div class="item"><span class="ic"><i data-lucide="contact"></i></span>People</div>
+      <div class="item"><span class="ic"><i data-lucide="wallet"></i></span>Payroll</div>
+      <div class="item"><span class="ic"><i data-lucide="bar-chart-3"></i></span>Reports</div>
+    </nav>
+    <div class="me"><div class="av" style="background:linear-gradient(135deg,#34d399,#059669)">J</div><div><b>Jose</b><small>Admin · STS</small></div><i class="out" data-lucide="log-out"></i></div>
+  </aside>
+
+  <!-- main -->
+  <main>
+    <div class="top">
+      <div class="crumb">Team &nbsp;/&nbsp; <b>Approvals</b></div>
+      <div class="search"><i data-lucide="search"></i> Search people, pages, actions…</div>
+      <div class="iconbtn"><i data-lucide="moon"></i></div>
+      <div class="iconbtn"><i data-lucide="bell"></i><span class="dot"></span></div>
+    </div>
+
+    <section class="hero">
+      <span class="eyebrow"><i data-lucide="sparkles" style="width:13px;height:13px"></i> Team · Approvals</span>
+      <h1>57 requests need you</h1>
+      <p>Leave, permissions, timesheets and attendance requests from your team, sorted by urgency.</p>
+      <div class="actions"><button class="btn glass"><i data-lucide="sliders-horizontal"></i> Rules</button><button class="btn gold"><i data-lucide="check-check"></i> Approve all safe (12)</button></div>
+      <div class="kpis">
+        <div class="kpi"><small><i data-lucide="inbox" style="width:14px;height:14px"></i> Pending</small><b>57</b><em>+9 since yesterday</em><div class="bar"><i style="width:72%"></i></div></div>
+        <div class="kpi"><small><i data-lucide="alarm-clock" style="width:14px;height:14px"></i> Starts in 48h</small><b>11</b><em>Decide first</em><div class="bar"><i style="width:38%"></i></div></div>
+        <div class="kpi"><small><i data-lucide="hourglass" style="width:14px;height:14px"></i> Avg. response</small><b>5.2h</b><em>Goal: under 8h</em><div class="bar"><i style="width:64%"></i></div></div>
+        <div class="kpi"><small><i data-lucide="badge-check" style="width:14px;height:14px"></i> Approved this week</small><b>43</b><em>96% approval rate</em><div class="bar"><i style="width:90%"></i></div></div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="tabs">
+          <div class="tab on"><i data-lucide="plane"></i>Leave <span class="n">18</span></div>
+          <div class="tab"><i data-lucide="hourglass"></i>Permissions <span class="n">1</span></div>
+          <div class="tab"><i data-lucide="timer"></i>Timesheets <span class="n">31</span></div>
+          <div class="tab"><i data-lucide="fingerprint"></i>Attendance <span class="n">7</span></div>
+        </div>
+        <div class="filters">
+          <div class="seg"><span class="on">Pending</span><span>Approved</span><span>Rejected</span></div>
+          <span class="chip"><i data-lucide="building-2"></i>All teams</span>
+          <span class="chip"><i data-lucide="tags"></i>All leave types</span>
+          <span class="sp"></span>
+          <span class="chip"><i data-lucide="arrow-up-down"></i>Soonest first</span>
+        </div>
+        <div class="bulk"><span class="cb on"><i data-lucide="check"></i></span><span><b>2 selected</b> · 5 days of leave</span><span style="flex:1"></span>
+          <button class="btn no"><i data-lucide="x"></i> Reject</button><button class="btn ok"><i data-lucide="check"></i> Approve 2</button></div>
+
+        <div class="row sel">
+          <span class="cb on"><i data-lucide="check"></i></span>
+          <div class="av" style="background:linear-gradient(135deg,#f472b6,#be185d)">RK</div>
+          <div><div class="who"><b>Ravi Kumar</b><small>STS-0048 · Operations</small></div>
+            <div class="meta"><span class="type t-cl">Casual leave</span><span class="d"><i data-lucide="calendar"></i>14 – 16 Dec</span><span class="when hot">Starts tomorrow</span></div>
+            <div class="reason">“Personal work”</div></div>
+          <div class="right"><div class="acts"><button class="btn no"><i data-lucide="x"></i></button><button class="btn ok"><i data-lucide="check"></i> Approve</button></div><div class="days"><b>3</b><small>days</small></div></div>
+        </div>
+        <div class="row sel">
+          <span class="cb on"><i data-lucide="check"></i></span>
+          <div class="av" style="background:linear-gradient(135deg,#fb7185,#9f1239)">SI</div>
+          <div><div class="who"><b>Sanjay Iyer</b><small>STS-0050 · Design</small></div>
+            <div class="meta"><span class="type t-sl">Sick leave</span><span class="d"><i data-lucide="calendar"></i>14 – 15 Dec</span><span class="when hot">Starts tomorrow</span><span class="d"><i data-lucide="paperclip"></i>Medical note</span></div>
+            <div class="reason">“Child's school event”</div></div>
+          <div class="right"><div class="acts"><button class="btn no"><i data-lucide="x"></i></button><button class="btn ok"><i data-lucide="check"></i> Approve</button></div><div class="days"><b>2</b><small>days</small></div></div>
+        </div>
+        <div class="row">
+          <span class="cb"></span>
+          <div class="av" style="background:linear-gradient(135deg,#fbbf24,#d97706)">VP</div>
+          <div><div class="who"><b>Vinoth Pandian</b><small>STS-0052 · Engineering</small></div>
+            <div class="meta"><span class="type t-el">Earned leave</span><span class="d"><i data-lucide="calendar"></i>14 – 16 Dec</span><span class="when hot">Starts tomorrow</span><span class="d" style="color:#c2410c"><i data-lucide="users" style="color:#c2410c"></i>2 teammates also away</span></div>
+            <div class="reason">“Personal work”</div></div>
+          <div class="right"><div class="acts"><button class="btn no"><i data-lucide="x"></i></button><button class="btn ok"><i data-lucide="check"></i> Approve</button></div><div class="days"><b>3</b><small>days</small></div></div>
+        </div>
+        <div class="row">
+          <span class="cb"></span>
+          <div class="av" style="background:linear-gradient(135deg,#60a5fa,#1d4ed8)">DR</div>
+          <div><div class="who"><b>Divya Raman</b><small>STS-0011 · Engineering</small></div>
+            <div class="meta"><span class="type t-co">Comp off</span><span class="d"><i data-lucide="calendar"></i>Tue, 15 Dec</span><span class="when">Starts in 2 days</span></div>
+            <div class="reason">“Worked on Saturday release”</div></div>
+          <div class="right"><div class="acts"><button class="btn no"><i data-lucide="x"></i></button><button class="btn ok"><i data-lucide="check"></i> Approve</button></div><div class="days"><b>1</b><small>day</small></div></div>
+        </div>
+      </section>
+
+      <!-- detail -->
+      <aside class="panel detail">
+        <div class="dh"><div class="av" style="background:linear-gradient(135deg,#f472b6,#be185d)">RK</div><div><b>Ravi Kumar</b><small>Senior executive · Operations</small></div></div>
+        <div class="box"><h3>Leave balance after approval</h3>
+          <div class="bal"><div><b>12</b><small>Casual</small></div><div><b style="color:#0f7a52">9</b><small>After</small></div><div><b>15</b><small>Earned</small></div></div></div>
+        <div class="box"><h3>Team calendar · this week</h3>
+          <div class="cal"><small>M</small><small>T</small><small>W</small><small>T</small><small>F</small><small>S</small><small>S</small>
+            <span>14</span><span class="r">15</span><span class="r">16</span><span class="o">17</span><span>18</span><span>19</span><span>20</span></div>
+          <div class="note"><i data-lucide="info" style="width:14px;height:14px"></i> 1 teammate is away on 17 Dec.</div></div>
+        <div class="box"><h3>History</h3>
+          <div class="tl"><div>Requested<small>Today, 10:12 am</small></div><div>Seen by manager<small>Today, 11:40 am</small></div></div></div>
+        <textarea rows="2" placeholder="Add a note for Ravi (optional)"></textarea>
+        <div class="dact"><button class="btn no"><i data-lucide="x"></i> Reject</button><button class="btn ok"><i data-lucide="check"></i> Approve</button></div>
+      </aside>
+    </div>
+  </main>
+</div>
+<script>lucide.createIcons()</script>
+</body>
+</html>

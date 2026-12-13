@@ -1,18 +1,21 @@
-﻿import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { addDays, differenceInCalendarDays, format } from 'date-fns'
-import { CalendarRange, Check, CheckCheck, Clock, Eye, FolderKanban, Search, X } from 'lucide-react'
+import { addDays, differenceInCalendarDays, format, startOfWeek } from 'date-fns'
+import {
+  AlarmClock, BadgeCheck, CalendarDays, CalendarRange, Check, CheckCheck, Clock, Eye, Fingerprint, FolderKanban, Hourglass, Inbox as InboxIcon,
+  Plane, Search, Sparkles, Timer, Users, X,
+} from 'lucide-react'
 import { api, ApiError } from '../lib/api'
 import { useApprovalSummary } from '../lib/queries'
-import type { ApprovalSummary as BaseSummary, LeaveRequest, PermissionRequest, TimesheetApproval, TimesheetWeek } from '../lib/types'
+import type { ApprovalSummary as BaseSummary, LeaveBalance, LeaveRequest, PermissionRequest, TimesheetApproval, TimesheetWeek } from '../lib/types'
 import type { AttendanceRequest } from '../lib/types/attendance-ops'
 import { TypePill } from './attendance-ops/components'
 import { requestDetail } from './attendance-ops/meta'
 import { ago, cn, fmtClock, fmtDate, isoDate, minutesToHm, toDate } from '../lib/utils'
 import {
-  Avatar, Badge, Button, Card, ConfirmDialog, Drawer, EmptyState, ErrorState, Input, PageHeader, Segmented, Skeleton, StatusBadge, Table, Tabs, Td, Th,
+  Avatar, Badge, Button, ConfirmDialog, Drawer, EmptyState, ErrorState, Input, Segmented, Skeleton, StatusBadge, Table, Td, Th,
   useDebounced,
 } from '../components/ui'
 
@@ -42,6 +45,20 @@ function weekLabel(ws: string) {
 /** Every key whose data changes when a request is actioned. */
 const AFFECTED: QueryKey[] = [['approvals'], ['leave'], ['permissions'], ['timesheet'], ['timesheets'], ['dashboard'], ['attendance-ops'], ['attendance']]
 
+/** Shared list queries (same keys as the inboxes, so the data is fetched once). */
+const LIST_URL: Record<Kind, (s: string) => string> = {
+  leave: (s) => `/api/leave/approvals?status=${s}`,
+  permissions: (s) => `/api/permissions/approvals?status=${s}`,
+  timesheets: (s) => `/api/timesheets/approvals?status=${s}`,
+  attendance: (s) => `/api/attendance-requests/approvals?status=${s}`,
+}
+function useList<T>(kind: Kind, status: string) {
+  return useQuery({ queryKey: ['approvals', kind, status], queryFn: () => api.get<T[]>(LIST_URL[kind](status)) })
+}
+
+function useToday() { const [d] = useState(() => isoDate(new Date())); return d }
+function useNowMs() { const [n] = useState(() => Date.now()); return n }
+
 // ---------------- page ----------------
 export default function Approvals() {
   const [params, setParams] = useSearchParams()
@@ -49,56 +66,160 @@ export default function Approvals() {
   const tab: Kind = raw && KINDS.includes(raw) ? raw : 'leave'
   const summary = useApprovalSummary(true)
   const setTab = (t: Kind) => setParams((p) => { const n = new URLSearchParams(p); n.set('tab', t); return n }, { replace: true })
-  const total = summary.data?.total ?? 0
+  const s = summary.data as ApprovalSummary | undefined
+
+  const tabs: { value: Kind; label: string; icon: ReactNode; count?: number }[] = [
+    { value: 'leave', label: 'Leave', icon: <Plane />, count: s?.leave },
+    { value: 'permissions', label: 'Permissions', icon: <Hourglass />, count: s?.permissions },
+    { value: 'timesheets', label: 'Timesheets', icon: <Timer />, count: s?.timesheets },
+    { value: 'attendance', label: 'Attendance requests', icon: <Fingerprint />, count: s?.attendance },
+  ]
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Approvals"
-        subtitle={summary.isPending ? 'Loading your inbox…' : total > 0 ? `${total} item${total === 1 ? '' : 's'} waiting for your decision` : "You're all caught up."} />
-      <Card>
-        <div className="px-2 sm:px-3">
-          <Tabs value={tab} onChange={setTab} tabs={[
-            { value: 'leave', label: 'Leave', count: summary.data?.leave },
-            { value: 'permissions', label: 'Permissions', count: summary.data?.permissions },
-            { value: 'timesheets', label: 'Timesheets', count: summary.data?.timesheets },
-            { value: 'attendance', label: 'Attendance requests', count: (summary.data as ApprovalSummary | undefined)?.attendance },
-          ]} />
+    <div className="space-y-5">
+      <ApprovalsHero total={s?.total} loading={summary.isPending} />
+      <section className="overflow-hidden rounded-[26px] bg-surface shadow-[0_0_0_1px_var(--color-border),0_24px_48px_-32px_color-mix(in_oklab,var(--brand-deep)_45%,transparent)]">
+        <div className="flex gap-1 overflow-x-auto border-b border-border px-3 pt-2">
+          {tabs.map((t) => {
+            const on = tab === t.value
+            return (
+              <button key={t.value} type="button" onClick={() => setTab(t.value)}
+                className={cn('relative flex cursor-pointer items-center gap-2 rounded-t-xl px-3.5 py-3 text-sm font-semibold whitespace-nowrap transition-colors [&>svg]:size-4',
+                  on ? 'text-brand-600 dark:text-brand-300' : 'text-muted hover:text-fg')}>
+                {t.icon}{t.label}
+                {!!t.count && (
+                  <span className={cn('rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular', on ? 'bg-brand-600 text-white' : 'bg-surface-2 text-muted')}>{t.count}</span>
+                )}
+                {on && <span className="absolute inset-x-3 -bottom-px h-[3px] rounded-full bg-brand-gradient" />}
+              </button>
+            )
+          })}
         </div>
         {tab === 'leave' && <LeaveInbox key="leave" />}
         {tab === 'permissions' && <PermissionInbox key="permissions" />}
         {tab === 'timesheets' && <TimesheetInbox key="timesheets" />}
         {tab === 'attendance' && <AttendanceRequestInbox key="attendance" />}
-      </Card>
+      </section>
     </div>
+  )
+}
+
+// ---------------- hero with live figures ----------------
+function ApprovalsHero({ total, loading }: { total?: number; loading: boolean }) {
+  const today = useToday()
+  const now = useNowMs()
+  const leave = useList<LeaveRequest>('leave', 'Pending')
+  const perms = useList<PermissionRequest>('permissions', 'Pending')
+  const sheets = useList<TimesheetApproval>('timesheets', 'Submitted')
+  const att = useList<AttendanceRequest>('attendance', 'Pending')
+  const leaveDone = useList<LeaveRequest>('leave', 'Approved')
+  const permDone = useList<PermissionRequest>('permissions', 'Approved')
+
+  const k = useMemo(() => {
+    const t = toDate(today)!
+    const within2 = (d: string) => differenceInCalendarDays(toDate(d)!, t) <= 2
+    const soon = (leave.data ?? []).filter((r) => within2(r.fromDate)).length
+      + (perms.data ?? []).filter((r) => within2(r.date)).length + (att.data ?? []).filter((r) => within2(r.date)).length
+    const stamps = [
+      ...(leave.data ?? []).map((r) => r.createdAt), ...(perms.data ?? []).map((r) => r.createdAt),
+      ...(att.data ?? []).map((r) => r.createdAt), ...(sheets.data ?? []).map((r) => r.submittedAt),
+    ].filter((x): x is string => !!x).map((x) => new Date(x).getTime())
+    const avgWaitH = stamps.length ? stamps.reduce((a, b) => a + (now - b), 0) / stamps.length / 36e5 : 0
+    const newToday = stamps.filter((x) => isoDate(new Date(x)) === today).length
+    const weekAgo = now - 7 * 864e5
+    const approved = [...(leaveDone.data ?? []), ...(permDone.data ?? [])].filter((r) => r.actionedAt && new Date(r.actionedAt).getTime() >= weekAgo).length
+    return { soon, avgWaitH, newToday, approved }
+  }, [today, now, leave.data, perms.data, att.data, sheets.data, leaveDone.data, permDone.data])
+
+  const n = total ?? 0
+  const kpis = [
+    { icon: <InboxIcon />, label: 'Pending', value: loading ? '–' : String(n), note: k.newToday ? `+${k.newToday} new today` : 'Nothing new today', bar: Math.min(100, n) },
+    { icon: <AlarmClock />, label: 'Due within 48h', value: String(k.soon), note: k.soon ? 'Decide these first' : 'Nothing urgent', bar: n ? (k.soon / n) * 100 : 0 },
+    { icon: <Clock />, label: 'Average wait', value: k.avgWaitH >= 48 ? `${Math.round(k.avgWaitH / 24)}d` : `${k.avgWaitH.toFixed(1)}h`, note: 'Since the request was raised', bar: Math.min(100, (k.avgWaitH / 72) * 100) },
+    { icon: <BadgeCheck />, label: 'Approved in 7 days', value: String(k.approved), note: 'Leave and permissions', bar: Math.min(100, k.approved * 2) },
+  ]
+
+  return (
+    <section className="relative overflow-hidden rounded-[28px] p-6 text-white shadow-[0_30px_60px_-34px_var(--brand-deep)] sm:p-7"
+      style={{ background: 'radial-gradient(600px 300px at 100% 0%, color-mix(in oklab, var(--brand-glow) 45%, transparent), transparent 60%), radial-gradient(500px 280px at 0% 100%, color-mix(in oklab, var(--brand-accent) 22%, transparent), transparent 60%), linear-gradient(120deg, var(--brand-deep), color-mix(in oklab, var(--brand) 70%, var(--brand-deep)) 60%, var(--brand))' }}>
+      <div className="pointer-events-none absolute inset-0 bg-grid opacity-30 [mask-image:linear-gradient(90deg,black,transparent_70%)]" />
+      <div className="relative flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold tracking-[0.14em] text-gold-300 uppercase ring-1 ring-white/20">
+            <Sparkles className="size-3" /> Team · Approvals
+          </span>
+          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-[34px]">
+            {loading ? 'Loading your inbox…' : n > 0 ? `${n} request${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} you` : "You're all caught up"}
+          </h1>
+          <p className="mt-1 text-sm text-white/70">Leave, permissions, timesheets and attendance requests from your team, sorted by urgency.</p>
+        </div>
+        <Link to="/leave" className="inline-flex h-10 items-center gap-2 rounded-[13px] bg-white/10 px-4 text-[13px] font-semibold ring-1 ring-white/25 transition hover:bg-white/20">
+          <CalendarDays className="size-4" /> Team calendar
+        </Link>
+      </div>
+      <div className="relative mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {kpis.map((x) => (
+          <div key={x.label} className="rounded-[18px] bg-white/[0.08] p-4 ring-1 ring-white/15 backdrop-blur">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-white/65 [&>svg]:size-3.5">{x.icon}{x.label}</div>
+            <div className="mt-1 font-display text-[26px] font-extrabold tabular">{x.value}</div>
+            <div className="text-[11.5px] text-gold-300">{x.note}</div>
+            <div className="mt-2.5 h-[5px] overflow-hidden rounded-full bg-white/15">
+              <div className="h-full rounded-full bg-gradient-to-r from-gold-400 to-white/90 transition-[width] duration-700" style={{ width: `${Math.max(4, x.bar)}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 
 // ---------------- per-kind configuration ----------------
 const REQUEST_STATUSES = [{ value: 'Pending', label: 'Pending' }, { value: 'Approved', label: 'Approved' }, { value: 'Rejected', label: 'Rejected' }]
 
-function useToday() { const [d] = useState(() => isoDate(new Date())); return d }
+const overlaps = (a: LeaveRequest, b: LeaveRequest) => a.fromDate <= b.toDate && b.fromDate <= a.toDate
+
+/** Other people in the same department who are away (approved or asked for) on overlapping dates. */
+function useTeamAway() {
+  const pending = useList<LeaveRequest>('leave', 'Pending')
+  const approved = useList<LeaveRequest>('leave', 'Approved')
+  return useMemo(() => {
+    const all = [...(approved.data ?? []), ...(pending.data ?? [])]
+    return (r: LeaveRequest) => all.filter((o) => o.employeeId !== r.employeeId && o.department === r.department && overlaps(o, r))
+  }, [pending.data, approved.data])
+}
 
 function LeaveInbox() {
   const today = useToday()
+  const away = useTeamAway()
   return (
     <Inbox<LeaveRequest> kind="leave" noun="leave request" statuses={REQUEST_STATUSES} pendingStatus="Pending"
-      url={(s) => `/api/leave/approvals?status=${s}`} reviewUrl={(id) => `/api/leave/requests/${id}/review`}
+      url={LIST_URL.leave} reviewUrl={(id) => `/api/leave/requests/${id}/review`}
       submittedAt={(r) => r.createdAt} searchText={(r) => `${r.employee} ${r.department} ${r.leaveType} ${r.reason}`}
+      figure={(r) => ({ value: fmtDays(r.days), unit: r.days === 1 ? 'day' : 'days' })}
+      renderDetail={(r, pending, act) => <LeaveDetail item={r} pending={pending} onAct={act} away={away(r)} />}
       render={(r, pending) => {
         const startsIn = differenceInCalendarDays(toDate(r.fromDate)!, toDate(today)!)
+        const others = new Set(away(r).map((o) => o.employeeId)).size
         return (
           <>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
-                style={{ background: `color-mix(in srgb, ${r.color} 16%, transparent)` }}>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                style={{ background: `color-mix(in srgb, ${r.color} 14%, transparent)`, color: `color-mix(in srgb, ${r.color} 75%, black)` }}>
                 <span className="size-1.5 rounded-full" style={{ background: r.color }} />{r.leaveType}
               </span>
-              <span className="inline-flex items-center gap-1 text-sm"><CalendarRange className="size-3.5 text-muted" />{dateRangeLabel(r.fromDate, r.toDate)}</span>
-              <span className="text-sm font-semibold tabular">{fmtDays(r.days)} {r.days === 1 ? 'day' : 'days'}</span>
+              <span className="inline-flex items-center gap-1 text-[13px] text-fg/80"><CalendarRange className="size-3.5 text-muted" />{dateRangeLabel(r.fromDate, r.toDate)}</span>
               {r.halfDay !== 'None' && <Badge tone="violet">{halfLabel(r.halfDay)}</Badge>}
-              {pending && startsIn <= 2 && <Badge tone={startsIn < 0 ? 'red' : 'amber'}>{startsIn < 0 ? 'Already started' : startsIn === 0 ? 'Starts today' : startsIn === 1 ? 'Starts tomorrow' : 'Starts in 2 days'}</Badge>}
+              {pending && startsIn <= 2 && (
+                <span className={cn('rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ring-1',
+                  startsIn <= 1 ? 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30' : 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30')}>
+                  {startsIn < 0 ? 'Already started' : startsIn === 0 ? 'Starts today' : startsIn === 1 ? 'Starts tomorrow' : 'Starts in 2 days'}
+                </span>
+              )}
+              {pending && others > 0 && (
+                <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-orange-700 dark:text-orange-300"><Users className="size-3.5" />{others} teammate{others === 1 ? '' : 's'} also away</span>
+              )}
             </div>
-            <p className="mt-1.5 line-clamp-2 text-sm text-muted" title={r.reason}>{r.reason}</p>
+            <p className="mt-1.5 line-clamp-2 text-[13px] text-muted" title={r.reason}>“{r.reason}”</p>
             {!pending && <Outcome status={r.status} by={r.approver} at={r.actionedAt} comment={r.approverComment} />}
           </>
         )
@@ -106,20 +227,118 @@ function LeaveInbox() {
   )
 }
 
+function LeaveDetail({ item, pending, onAct, away }: { item: LeaveRequest; pending: boolean; onAct: (m: Mode) => void; away: LeaveRequest[] }) {
+  const year = toDate(item.fromDate)!.getFullYear()
+  const bal = useQuery({
+    queryKey: ['leave', 'balances', item.employeeId, year],
+    queryFn: () => api.get<LeaveBalance[]>(`/api/leave/balances?employeeId=${item.employeeId}&year=${year}`),
+  })
+  const b = bal.data?.find((x) => x.leaveTypeId === item.leaveTypeId)
+  const others = (bal.data ?? []).filter((x) => x.leaveTypeId !== item.leaveTypeId && !x.unlimited).slice(0, 1)
+  const week = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(toDate(item.fromDate)!, { weekStartsOn: 1 }), i))
+  const inReq = (d: Date) => { const s = isoDate(d); return s >= item.fromDate && s <= item.toDate }
+  const awayOn = (d: Date) => { const s = isoDate(d); return away.filter((o) => s >= o.fromDate && s <= o.toDate) }
+  const clashDays = week.filter((d) => inReq(d) && awayOn(d).length > 0)
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <Avatar name={item.employee} id={item.employeeId} size="lg" />
+        <div className="min-w-0">
+          <Link to={`/people/${item.employeeId}`} className="block truncate font-display text-base font-bold hover:text-brand-600">{item.employee}</Link>
+          <div className="truncate text-xs text-muted">{item.employeeCode} · {item.department}</div>
+        </div>
+      </div>
+
+      <DetailBox title={pending ? 'Leave balance after approval' : 'Leave balance'}>
+        {bal.isPending ? <Skeleton className="h-16" /> : b ? (
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <Stat value={b.unlimited ? '∞' : fmtDays(b.available)} label={`${b.code} now`} />
+            <Stat value={b.unlimited ? '∞' : fmtDays(Math.max(0, b.available - (pending ? item.days : 0)))} label={pending ? 'After' : 'Left'}
+              tone={!b.unlimited && b.available - item.days < 0 ? 'bad' : 'good'} />
+            {others[0] ? <Stat value={fmtDays(others[0].available)} label={others[0].code} /> : <Stat value={fmtDays(item.days)} label="Asked" />}
+          </div>
+        ) : <p className="text-xs text-muted">Balance not available.</p>}
+      </DetailBox>
+
+      <DetailBox title="Team calendar · that week">
+        <div className="grid grid-cols-7 gap-1.5 text-center">
+          {week.map((d) => <span key={'h' + d.toISOString()} className="text-[10.5px] text-muted">{format(d, 'EEEEE')}</span>)}
+          {week.map((d) => {
+            const mine = inReq(d), other = awayOn(d).length > 0
+            return (
+              <span key={d.toISOString()} title={other ? awayOn(d).map((o) => o.employee).join(', ') + ' away' : undefined}
+                className={cn('rounded-[9px] py-1.5 text-xs font-semibold tabular ring-1',
+                  mine && other ? 'bg-brand-gradient text-white ring-orange-400 ring-2' : mine ? 'bg-brand-gradient text-white ring-transparent'
+                    : other ? 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/10 dark:text-orange-300 dark:ring-orange-500/30' : 'bg-surface ring-border')}>
+                {format(d, 'd')}
+              </span>
+            )
+          })}
+        </div>
+        <p className="mt-2.5 text-[11.5px] text-muted">
+          {clashDays.length ? `${new Set(away.map((o) => o.employee)).size} teammate(s) away on overlapping days.` : 'No one else in the team is away on these days.'}
+        </p>
+      </DetailBox>
+
+      <DetailBox title="History">
+        <ol className="relative space-y-2.5 pl-5 before:absolute before:top-1 before:bottom-1 before:left-[5px] before:w-0.5 before:bg-border">
+          <TimelineItem title="Requested" at={item.createdAt} />
+          {item.actionedAt
+            ? <TimelineItem title={`${item.status}${item.approver ? ` by ${item.approver}` : ''}`} at={item.actionedAt} />
+            : <TimelineItem title="Waiting for your decision" />}
+        </ol>
+      </DetailBox>
+
+      {pending && (
+        <div className="grid grid-cols-2 gap-2.5">
+          <Button variant="outline" icon={<X className="size-4" />} onClick={() => onAct('reject')}>Reject</Button>
+          <Button variant="success" icon={<Check className="size-4" />} onClick={() => onAct('approve')}>Approve</Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function DetailBox({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="rounded-2xl bg-surface-2/70 p-3.5 ring-1 ring-border">
+      <h3 className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-muted uppercase">{title}</h3>
+      {children}
+    </div>
+  )
+}
+function Stat({ value, label, tone }: { value: string; label: string; tone?: 'good' | 'bad' }) {
+  return (
+    <div className="rounded-xl bg-surface px-1.5 py-2 ring-1 ring-border">
+      <div className={cn('font-display text-lg font-extrabold tabular', tone === 'good' && 'text-emerald-600 dark:text-emerald-400', tone === 'bad' && 'text-rose-600')}>{value}</div>
+      <div className="text-[10.5px] text-muted">{label}</div>
+    </div>
+  )
+}
+function TimelineItem({ title, at }: { title: string; at?: string | null }) {
+  return (
+    <li className="relative text-[12.5px] before:absolute before:top-1 before:-left-[19px] before:size-2.5 before:rounded-full before:bg-surface before:ring-2 before:ring-brand-500">
+      {title}
+      {at && <span className="block text-[11.5px] text-muted">{fmtDate(at, 'dd MMM, hh:mm a')} · {ago(at)}</span>}
+    </li>
+  )
+}
+
 function PermissionInbox() {
   return (
     <Inbox<PermissionRequest> kind="permissions" noun="permission" statuses={REQUEST_STATUSES} pendingStatus="Pending"
-      url={(s) => `/api/permissions/approvals?status=${s}`} reviewUrl={(id) => `/api/permissions/${id}/review`}
+      url={LIST_URL.permissions} reviewUrl={(id) => `/api/permissions/${id}/review`}
       submittedAt={(r) => r.createdAt} searchText={(r) => `${r.employee} ${r.department} ${r.type} ${r.reason}`}
+      figure={(r) => ({ value: minutesToHm(r.minutes), unit: 'time' })}
       render={(r, pending) => (
         <>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-sm"><CalendarRange className="size-3.5 text-muted" />{fmtDate(r.date, 'EEE, dd MMM')}</span>
-            <span className="inline-flex items-center gap-1 text-sm tabular"><Clock className="size-3.5 text-muted" />{fmtClock(r.fromTime)} – {fmtClock(r.toTime)}</span>
-            <span className="text-sm font-semibold tabular">{minutesToHm(r.minutes)}</span>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={r.type === 'Official' ? 'blue' : 'gray'}>{permType(r.type)}</Badge>
+            <span className="inline-flex items-center gap-1 text-[13px]"><CalendarRange className="size-3.5 text-muted" />{fmtDate(r.date, 'EEE, dd MMM')}</span>
+            <span className="inline-flex items-center gap-1 text-[13px] tabular"><Clock className="size-3.5 text-muted" />{fmtClock(r.fromTime)} – {fmtClock(r.toTime)}</span>
           </div>
-          <p className="mt-1.5 line-clamp-2 text-sm text-muted" title={r.reason}>{r.reason}</p>
+          <p className="mt-1.5 line-clamp-2 text-[13px] text-muted" title={r.reason}>“{r.reason}”</p>
           {!pending && <Outcome status={r.status} by={r.approver} at={r.actionedAt} comment={r.approverComment} />}
         </>
       )} />
@@ -130,16 +349,15 @@ function TimesheetInbox() {
   return (
     <Inbox<TimesheetApproval> kind="timesheets" noun="timesheet" pendingStatus="Submitted"
       statuses={[{ value: 'Submitted', label: 'Submitted' }, { value: 'Approved', label: 'Approved' }, { value: 'Rejected', label: 'Returned' }]}
-      url={(s) => `/api/timesheets/approvals?status=${s}`} reviewUrl={(id) => `/api/timesheets/${id}/review`}
+      url={LIST_URL.timesheets} reviewUrl={(id) => `/api/timesheets/${id}/review`}
       submittedAt={(r) => r.submittedAt} searchText={(r) => `${r.employee} ${r.department} ${r.projects.join(' ')}`}
       rejectLabel="What needs fixing?"
+      figure={(r) => ({ value: `${fmtHours(r.total)}h`, unit: 'logged', warn: r.total < 40 })}
       render={(r, pending) => (
         <>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-sm"><CalendarRange className="size-3.5 text-muted" />Week of {weekLabel(r.weekStart)}</span>
-            <span className={cn('text-sm font-semibold tabular', r.total < 40 && 'text-amber-600 dark:text-amber-400')} title={r.total < 40 ? 'Below a 40-hour week' : undefined}>
-              {fmtHours(r.total)}h logged
-            </span>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-[13px]"><CalendarRange className="size-3.5 text-muted" />Week of {weekLabel(r.weekStart)}</span>
+            {r.total < 40 && <Badge tone="amber">Below 40h</Badge>}
             {!pending && <StatusBadge status={r.status} label={r.status === 'Rejected' ? 'Returned' : undefined} />}
           </div>
           {r.projects.length > 0 && (
@@ -156,18 +374,18 @@ function TimesheetInbox() {
 function AttendanceRequestInbox() {
   return (
     <Inbox<AttendanceRequest> kind="attendance" noun="attendance request" statuses={REQUEST_STATUSES} pendingStatus="Pending"
-      url={(s) => `/api/attendance-requests/approvals?status=${s}`} reviewUrl={(id) => `/api/attendance-requests/${id}/review`}
+      url={LIST_URL.attendance} reviewUrl={(id) => `/api/attendance-requests/${id}/review`}
       submittedAt={(r) => r.createdAt} searchText={(r) => `${r.employee} ${r.department} ${r.type} ${r.reason} ${r.place ?? ''} ${r.task ?? ''}`}
       render={(r, pending) => (
         <>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <TypePill type={r.type} />
-            <span className="inline-flex items-center gap-1 text-sm"><CalendarRange className="size-3.5 text-muted" />{fmtDate(r.date, 'EEE, dd MMM')}</span>
-            <span className="inline-flex items-center gap-1 text-sm tabular"><Clock className="size-3.5 text-muted" />{requestDetail(r)}</span>
+            <span className="inline-flex items-center gap-1 text-[13px]"><CalendarRange className="size-3.5 text-muted" />{fmtDate(r.date, 'EEE, dd MMM')}</span>
+            <span className="inline-flex items-center gap-1 text-[13px] tabular"><Clock className="size-3.5 text-muted" />{requestDetail(r)}</span>
           </div>
           {r.type === 'OnDuty' && r.purpose && <p className="mt-1 text-xs text-muted">Purpose: {r.purpose}</p>}
           {r.type === 'LateSitting' && r.task && <p className="mt-1 text-xs text-muted">Task: {r.task}</p>}
-          <p className="mt-1.5 line-clamp-2 text-sm text-muted" title={r.reason}>{r.reason}</p>
+          <p className="mt-1.5 line-clamp-2 text-[13px] text-muted" title={r.reason}>“{r.reason}”</p>
           {!pending && <Outcome status={r.status} by={r.approver} at={r.actionedAt} comment={r.approverComment} />}
         </>
       )} />
@@ -198,6 +416,10 @@ interface InboxProps<T extends Base> {
   submittedAt: (item: T) => string | null
   searchText: (item: T) => string
   render: (item: T, pending: boolean) => ReactNode
+  /** Big number on the right of each row (days, hours…). */
+  figure?: (item: T) => { value: string; unit: string; warn?: boolean }
+  /** Side panel for the focused item (shown on wide screens). */
+  renderDetail?: (item: T, pending: boolean, act: (mode: Mode) => void) => ReactNode
   rejectLabel?: string
   renderDrawer?: (item: T, close: () => void, act: (mode: Mode) => void) => ReactNode
 }
@@ -211,6 +433,7 @@ function Inbox<T extends Base>(p: InboxProps<T>) {
   const [dialog, setDialog] = useState<{ mode: Mode; items: T[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const [viewing, setViewing] = useState<T | null>(null)
+  const [focusId, setFocusId] = useState<number | null>(null)
   const pending = status === p.pendingStatus
 
   const listKey: QueryKey = ['approvals', p.kind, status]
@@ -219,10 +442,11 @@ function Inbox<T extends Base>(p: InboxProps<T>) {
   const items = useMemo(() => (q.data ?? []).filter((i) => !term || p.searchText(i).toLowerCase().includes(term)), [q.data, term, p])
   const selIds = items.filter((i) => selected.has(i.id)).map((i) => i.id)
   const allSelected = items.length > 0 && selIds.length === items.length
+  const focused = items.find((i) => i.id === focusId) ?? items[0] ?? null
 
   const toggle = (id: number) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(items.map((i) => i.id)))
-  const changeStatus = (s: string) => { setStatus(s); setSelected(new Set()) }
+  const changeStatus = (s: string) => { setStatus(s); setSelected(new Set()); setFocusId(null) }
 
   /** Optimistically drop items from the pending list and the tab badge. */
   const removeLocal = (ids: number[]) => {
@@ -288,6 +512,7 @@ function Inbox<T extends Base>(p: InboxProps<T>) {
 
   const act = (mode: Mode, list: T[]) => setDialog({ mode, items: list })
   const selItems = items.filter((i) => selected.has(i.id))
+  const showDetail = !!p.renderDetail && !!focused && items.length > 0
 
   return (
     <div>
@@ -296,76 +521,103 @@ function Inbox<T extends Base>(p: InboxProps<T>) {
         <div className="flex flex-wrap items-center gap-3">
           {pending && items.length > 0 && (
             <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-muted">
-              <input type="checkbox" className="size-4 cursor-pointer accent-brand-600" checked={allSelected} onChange={toggleAll}
+              <input type="checkbox" className="size-4 cursor-pointer rounded accent-brand-600" checked={allSelected} onChange={toggleAll}
                 ref={(el) => { if (el) el.indeterminate = selIds.length > 0 && !allSelected }} aria-label="Select all" />
-              {selIds.length > 0 ? <span className="font-medium text-fg tabular">{selIds.length} selected</span> : 'Select all'}
+              Select all
             </label>
           )}
           <Segmented size="sm" value={status} onChange={changeStatus} options={p.statuses} />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {pending && selIds.length > 0 && (
-            <>
-              <Button size="sm" variant="outline" disabled={busy} icon={<X className="size-3.5" />} onClick={() => act('reject', selItems)}>Reject</Button>
-              <Button size="sm" variant="success" loading={busy} icon={<CheckCheck className="size-3.5" />} onClick={() => act('approve', selItems)}>
-                Approve selected ({selIds.length})
-              </Button>
-            </>
-          )}
-          <div className="w-full sm:w-56">
-            <Input icon={<Search />} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search people…" aria-label="Search" className="h-8" />
-          </div>
+        <div className="w-full sm:w-60">
+          <Input icon={<Search />} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search people…" aria-label="Search" className="h-9 rounded-xl" />
         </div>
       </div>
 
-      {/* List */}
-      {q.isPending ? (
-        <ul className="divide-y divide-border">
-          {Array.from({ length: 4 }, (_, i) => (
-            <li key={i} className="flex gap-3 p-5"><Skeleton className="size-10 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-48" /><Skeleton className="h-4 w-80 max-w-full" /><Skeleton className="h-3 w-64 max-w-full" /></div></li>
-          ))}
-        </ul>
-      ) : q.isError ? (
-        <ErrorState error={q.error} onRetry={() => q.refetch()} />
-      ) : items.length === 0 ? (
-        term ? <EmptyState icon={<Search />} title="No matches" description={`Nothing matches "${search}".`} />
-          : pending ? <EmptyState icon={<CheckCheck />} title="All caught up 🎉" description={`No ${p.noun}s are waiting for your approval.`} />
-            : <EmptyState title={`No ${status === 'Rejected' && p.kind === 'timesheets' ? 'returned' : status.toLowerCase()} ${p.noun}s`} description="Decisions you and other approvers make will appear here." />
-      ) : (
-        <ul className="divide-y divide-border">
-          {items.map((item) => {
-            const checked = selected.has(item.id)
-            return (
-              <li key={item.id} className={cn('flex animate-fade-in flex-col gap-3 px-4 py-4 transition-colors sm:flex-row sm:items-start sm:px-5', checked ? 'bg-brand-50/50 dark:bg-brand-500/5' : 'hover:bg-surface-2')}>
-                <div className="flex min-w-0 flex-1 gap-3">
-                  {pending && (
-                    <input type="checkbox" className="mt-3 size-4 shrink-0 cursor-pointer accent-brand-600" checked={checked} onChange={() => toggle(item.id)}
-                      aria-label={`Select ${item.employee}`} />
-                  )}
-                  <Link to={`/people/${item.employeeId}`} className="shrink-0" tabIndex={-1} aria-hidden><Avatar name={item.employee} id={item.employeeId} /></Link>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <Link to={`/people/${item.employeeId}`} className="text-sm font-semibold hover:text-brand-600 hover:underline dark:hover:text-brand-300">{item.employee}</Link>
-                      <span className="text-xs text-muted">{item.employeeCode} · {item.department}</span>
-                      {p.submittedAt(item) && <span className="text-xs text-muted sm:ml-auto" title={fmtDate(p.submittedAt(item), 'dd MMM yyyy, hh:mm a')}>submitted {ago(p.submittedAt(item))}</span>}
-                    </div>
-                    {p.render(item, pending)}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2 pl-7 sm:pl-0">
-                  {p.renderDrawer && <Button size="sm" variant="ghost" icon={<Eye className="size-3.5" />} onClick={() => setViewing(item)}>View</Button>}
-                  {pending && (
-                    <>
-                      <Button size="sm" variant="outline" icon={<X className="size-3.5" />} disabled={busy} onClick={() => act('reject', [item])}>Reject</Button>
-                      <Button size="sm" variant="success" icon={<Check className="size-3.5" />} disabled={busy} onClick={() => act('approve', [item])}>Approve</Button>
-                    </>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+      {pending && selIds.length > 0 && (
+        <div className="mx-4 mt-3 flex animate-fade-in flex-wrap items-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-50 to-gold-300/20 px-3.5 py-2.5 text-sm ring-1 ring-brand-100 sm:mx-5 dark:from-brand-500/10 dark:to-gold-400/5 dark:ring-brand-500/20">
+          <CheckCheck className="size-4 text-brand-600" />
+          <span><b className="text-brand-700 tabular dark:text-brand-300">{selIds.length} selected</b>
+            {p.figure && p.kind === 'leave' && <span className="text-muted"> · {fmtDays(selItems.reduce((a, i) => a + Number(p.figure!(i).value), 0))} days of leave</span>}</span>
+          <span className="flex-1" />
+          <Button size="sm" variant="outline" disabled={busy} icon={<X className="size-3.5" />} onClick={() => act('reject', selItems)}>Reject</Button>
+          <Button size="sm" variant="success" loading={busy} icon={<Check className="size-3.5" />} onClick={() => act('approve', selItems)}>Approve {selIds.length}</Button>
+        </div>
       )}
+
+      <div className={cn(showDetail && 'xl:grid xl:grid-cols-[minmax(0,1fr)_340px]')}>
+        {/* List */}
+        {q.isPending ? (
+          <ul className="space-y-2 p-3">
+            {Array.from({ length: 4 }, (_, i) => (
+              <li key={i} className="flex gap-3 p-4"><Skeleton className="size-11 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-48" /><Skeleton className="h-4 w-80 max-w-full" /><Skeleton className="h-3 w-64 max-w-full" /></div></li>
+            ))}
+          </ul>
+        ) : q.isError ? (
+          <ErrorState error={q.error} onRetry={() => q.refetch()} />
+        ) : items.length === 0 ? (
+          term ? <EmptyState icon={<Search />} title="No matches" description={`Nothing matches "${search}".`} />
+            : pending ? <EmptyState icon={<CheckCheck />} title="All caught up 🎉" description={`No ${p.noun}s are waiting for your approval.`} />
+              : <EmptyState title={`No ${status === 'Rejected' && p.kind === 'timesheets' ? 'returned' : status.toLowerCase()} ${p.noun}s`} description="Decisions you and other approvers make will appear here." />
+        ) : (
+          <ul className="space-y-1.5 p-2.5 sm:p-3">
+            {items.map((item) => {
+              const checked = selected.has(item.id)
+              const isFocus = showDetail && focused?.id === item.id
+              const fig = p.figure?.(item)
+              return (
+                <li key={item.id} onClick={() => p.renderDetail && setFocusId(item.id)}
+                  className={cn('group relative flex animate-fade-in flex-col gap-3 rounded-[18px] px-3.5 py-3.5 transition-all sm:flex-row sm:items-center sm:px-4',
+                    p.renderDetail && 'cursor-pointer',
+                    checked || isFocus ? 'bg-gradient-to-r from-brand-50 to-transparent ring-1 ring-brand-100 dark:from-brand-500/10 dark:ring-brand-500/20' : 'hover:bg-surface-2 hover:ring-1 hover:ring-border')}>
+                  {(checked || isFocus) && <span className="absolute top-4 bottom-4 left-0 w-[3px] rounded-full bg-brand-600" />}
+                  <div className="flex min-w-0 flex-1 gap-3.5">
+                    {pending && (
+                      <input type="checkbox" className="mt-3.5 size-4 shrink-0 cursor-pointer rounded accent-brand-600" checked={checked} onChange={() => toggle(item.id)}
+                        onClick={(e) => e.stopPropagation()} aria-label={`Select ${item.employee}`} />
+                    )}
+                    <Link to={`/people/${item.employeeId}`} className="relative shrink-0" tabIndex={-1} aria-hidden onClick={(e) => e.stopPropagation()}>
+                      <Avatar name={item.employee} id={item.employeeId} className="size-11 text-sm" />
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <Link to={`/people/${item.employeeId}`} onClick={(e) => e.stopPropagation()} className="font-display text-[15px] font-bold hover:text-brand-600 dark:hover:text-brand-300">{item.employee}</Link>
+                        <span className="text-xs text-muted">{item.employeeCode} · {item.department}</span>
+                        {p.submittedAt(item) && <span className="text-xs text-muted sm:ml-auto" title={fmtDate(p.submittedAt(item), 'dd MMM yyyy, hh:mm a')}>{ago(p.submittedAt(item))}</span>}
+                      </div>
+                      {p.render(item, pending)}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3 pl-7 sm:pl-0" onClick={(e) => e.stopPropagation()}>
+                    <div className={cn('flex items-center gap-2 transition-opacity', pending && 'sm:opacity-0 sm:group-hover:opacity-100', (checked || isFocus) && 'sm:opacity-100')}>
+                      {p.renderDrawer && <Button size="sm" variant="ghost" icon={<Eye className="size-3.5" />} onClick={() => setViewing(item)}>View</Button>}
+                      {pending && (
+                        <>
+                          <Button size="sm" variant="outline" icon={<X className="size-3.5" />} disabled={busy} onClick={() => act('reject', [item])} aria-label="Reject">
+                            <span className="sr-only sm:not-sr-only">Reject</span>
+                          </Button>
+                          <Button size="sm" variant="success" icon={<Check className="size-3.5" />} disabled={busy} onClick={() => act('approve', [item])}>Approve</Button>
+                        </>
+                      )}
+                    </div>
+                    {fig && (
+                      <div className="hidden w-14 text-right sm:block">
+                        <div className={cn('font-display text-xl leading-none font-extrabold tabular', fig.warn && 'text-amber-600 dark:text-amber-400')}>{fig.value}</div>
+                        <div className="mt-1 text-[11px] text-muted">{fig.unit}</div>
+                      </div>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {showDetail && focused && (
+          <aside className="hidden border-l border-border p-5 xl:block">
+            <div className="sticky top-24">{p.renderDetail!(focused, pending, (mode) => act(mode, [focused]))}</div>
+          </aside>
+        )}
+      </div>
 
       {viewing && p.renderDrawer?.(viewing, () => setViewing(null), pending ? (mode) => act(mode, [viewing]) : () => undefined)}
 
