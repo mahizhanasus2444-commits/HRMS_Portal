@@ -1,0 +1,20 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#9b2348" />
+    <title>STS People — HRMS</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      try { const t = localStorage.getItem('theme'); if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark') } catch {}
+      // Re-apply the last company / festival colours before first paint (lib/theme.tsx keeps them current).
+      try { const v = JSON.parse(localStorage.getItem('brand.vars') || 'null'); if (v) ['--brand', '--brand-deep', '--brand-glow', '--brand-accent'].forEach((k, i) => document.documentElement.style.setProperty(k, v[i])) } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,244 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * THEME ENGINE
+ * Four runtime colours drive the whole look: --brand, --brand-deep, --brand-glow and --brand-accent.
+ * lib/theme.tsx sets them on <html> from the signed-in company's branding or the active festival.
+ * Every brand / violet / indigo / purple / fuchsia shade, the page tints, gradients and glows derive from them,
+ * so a company or festival switch restyles the entire app with no rebuild.
+ * Default: burgundy + champagne gold.
+ */
+:root {
+  --brand: #9b2348;
+  --brand-deep: #3b0a1b;
+  --brand-glow: #d9577f;
+  --brand-accent: #d8a75e;
+  --brand-mid: color-mix(in oklab, var(--brand) 55%, var(--brand-glow));
+}
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: color-mix(in oklab, var(--brand) 7%, #fff);
+  --color-brand-100: color-mix(in oklab, var(--brand) 13%, #fff);
+  --color-brand-200: color-mix(in oklab, var(--brand) 25%, #fff);
+  --color-brand-300: color-mix(in oklab, var(--brand) 45%, #fff);
+  --color-brand-400: color-mix(in oklab, var(--brand) 72%, #fff);
+  --color-brand-500: var(--brand);
+  --color-brand-600: color-mix(in oklab, var(--brand) 82%, var(--brand-deep));
+  --color-brand-700: color-mix(in oklab, var(--brand) 62%, var(--brand-deep));
+  --color-brand-800: color-mix(in oklab, var(--brand) 40%, var(--brand-deep));
+  --color-brand-900: color-mix(in oklab, var(--brand) 20%, var(--brand-deep));
+  --color-brand-950: color-mix(in oklab, var(--brand-deep) 80%, #000);
+  --color-violet-50: color-mix(in oklab, var(--brand-mid) 7%, #fff);
+  --color-violet-100: color-mix(in oklab, var(--brand-mid) 13%, #fff);
+  --color-violet-200: color-mix(in oklab, var(--brand-mid) 25%, #fff);
+  --color-violet-300: color-mix(in oklab, var(--brand-mid) 45%, #fff);
+  --color-violet-400: color-mix(in oklab, var(--brand-mid) 72%, #fff);
+  --color-violet-500: var(--brand-mid);
+  --color-violet-600: color-mix(in oklab, var(--brand-mid) 82%, var(--brand-deep));
+  --color-violet-700: color-mix(in oklab, var(--brand-mid) 62%, var(--brand-deep));
+  --color-violet-800: color-mix(in oklab, var(--brand-mid) 40%, var(--brand-deep));
+  --color-violet-900: color-mix(in oklab, var(--brand-mid) 20%, var(--brand-deep));
+  --color-violet-950: color-mix(in oklab, var(--brand-deep) 80%, #000);
+  --color-purple-50: color-mix(in oklab, var(--brand-mid) 7%, #fff);
+  --color-purple-100: color-mix(in oklab, var(--brand-mid) 13%, #fff);
+  --color-purple-200: color-mix(in oklab, var(--brand-mid) 25%, #fff);
+  --color-purple-300: color-mix(in oklab, var(--brand-mid) 45%, #fff);
+  --color-purple-400: color-mix(in oklab, var(--brand-mid) 72%, #fff);
+  --color-purple-500: var(--brand-mid);
+  --color-purple-600: color-mix(in oklab, var(--brand-mid) 82%, var(--brand-deep));
+  --color-purple-700: color-mix(in oklab, var(--brand-mid) 62%, var(--brand-deep));
+  --color-purple-800: color-mix(in oklab, var(--brand-mid) 40%, var(--brand-deep));
+  --color-purple-900: color-mix(in oklab, var(--brand-mid) 20%, var(--brand-deep));
+  --color-purple-950: color-mix(in oklab, var(--brand-deep) 80%, #000);
+  --color-indigo-50: color-mix(in oklab, var(--brand) 7%, #fff);
+  --color-indigo-100: color-mix(in oklab, var(--brand) 13%, #fff);
+  --color-indigo-200: color-mix(in oklab, var(--brand) 25%, #fff);
+  --color-indigo-300: color-mix(in oklab, var(--brand) 45%, #fff);
+  --color-indigo-400: color-mix(in oklab, var(--brand) 72%, #fff);
+  --color-indigo-500: var(--brand);
+  --color-indigo-600: color-mix(in oklab, var(--brand) 82%, var(--brand-deep));
+  --color-indigo-700: color-mix(in oklab, var(--brand) 62%, var(--brand-deep));
+  --color-indigo-800: color-mix(in oklab, var(--brand) 40%, var(--brand-deep));
+  --color-indigo-900: color-mix(in oklab, var(--brand) 20%, var(--brand-deep));
+  --color-indigo-950: color-mix(in oklab, var(--brand-deep) 80%, #000);
+  --color-fuchsia-50: color-mix(in oklab, var(--brand-glow) 7%, #fff);
+  --color-fuchsia-100: color-mix(in oklab, var(--brand-glow) 13%, #fff);
+  --color-fuchsia-200: color-mix(in oklab, var(--brand-glow) 25%, #fff);
+  --color-fuchsia-300: color-mix(in oklab, var(--brand-glow) 45%, #fff);
+  --color-fuchsia-400: color-mix(in oklab, var(--brand-glow) 72%, #fff);
+  --color-fuchsia-500: var(--brand-glow);
+  --color-fuchsia-600: color-mix(in oklab, var(--brand-glow) 82%, var(--brand-deep));
+  --color-fuchsia-700: color-mix(in oklab, var(--brand-glow) 62%, var(--brand-deep));
+  --color-fuchsia-800: color-mix(in oklab, var(--brand-glow) 40%, var(--brand-deep));
+  --color-fuchsia-900: color-mix(in oklab, var(--brand-glow) 20%, var(--brand-deep));
+  --color-fuchsia-950: color-mix(in oklab, var(--brand-deep) 80%, #000);
+  --color-gold-300: color-mix(in oklab, var(--brand-accent) 55%, #fff);
+  --color-gold-400: color-mix(in oklab, var(--brand-accent) 80%, #fff);
+  --color-gold-500: var(--brand-accent);
+  --color-gold-600: color-mix(in oklab, var(--brand-accent) 78%, #000);
+
+  /* Semantic surfaces: warm tints of the brand instead of plain white / grey */
+  --color-bg: color-mix(in oklab, var(--brand) 5%, #faf8f7);
+  --color-surface: color-mix(in oklab, var(--brand) 1.5%, #ffffff);
+  --color-surface-2: color-mix(in oklab, var(--brand) 4%, #fbf9f9);
+  --color-border: color-mix(in oklab, var(--brand) 11%, #ebe7e8);
+  --color-fg: color-mix(in oklab, var(--brand-deep) 55%, #0c0a10);
+  --color-muted: color-mix(in oklab, var(--brand-deep) 30%, #6e6a74);
+
+  --radius-xl: 0.9rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+
+  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-page-in: page-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-up: slide-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in-right: slide-in-right 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-float: float 9s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pulse-ring: pulse-ring 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+
+  @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes page-in { from { opacity: 0; transform: translateY(10px); filter: blur(4px) } to { opacity: 1; transform: none; filter: none } }
+  @keyframes slide-up { from { opacity: 0; transform: translateY(8px) scale(0.98) } to { opacity: 1; transform: none } }
+  @keyframes slide-in-right { from { transform: translateX(100%) } to { transform: none } }
+  @keyframes float { 0%, 100% { transform: translate3d(0, 0, 0) scale(1) } 50% { transform: translate3d(14px, -18px, 0) scale(1.06) } }
+  @keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
+  @keyframes wave { 0%, 60%, 100% { transform: rotate(0) } 10%, 30% { transform: rotate(14deg) } 20% { transform: rotate(-8deg) } 40% { transform: rotate(-4deg) } 50% { transform: rotate(10deg) } }
+  @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0.55) } 100% { box-shadow: 0 0 0 10px rgb(16 185 129 / 0) } }
+}
+
+@layer base {
+  .dark {
+    --color-bg: color-mix(in oklab, var(--brand-deep) 34%, #060508);
+    --color-surface: color-mix(in oklab, var(--brand-deep) 42%, #100d13);
+    --color-surface-2: color-mix(in oklab, var(--brand-deep) 36%, #0b090e);
+    --color-border: color-mix(in oklab, var(--brand) 24%, #26222b);
+    --color-fg: color-mix(in oklab, var(--brand-glow) 6%, #f6f3f4);
+    --color-muted: color-mix(in oklab, var(--brand-glow) 18%, #a39ca5);
+    color-scheme: dark;
+  }
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; transition: background-color 400ms ease; }
+  body {
+    @apply text-fg font-sans;
+    font-feature-settings: "cv11", "ss01";
+    background-color: var(--color-bg);
+    /* Soft brand aurora behind the whole app */
+    background-image:
+      radial-gradient(1100px 620px at 8% -12%, color-mix(in oklab, var(--brand) 14%, transparent), transparent 60%),
+      radial-gradient(900px 520px at 100% -5%, color-mix(in oklab, var(--brand-accent) 13%, transparent), transparent 55%),
+      radial-gradient(900px 700px at 55% 115%, color-mix(in oklab, var(--brand-glow) 9%, transparent), transparent 60%);
+    background-attachment: fixed;
+  }
+  .dark body {
+    background-image:
+      radial-gradient(1100px 620px at 8% -12%, color-mix(in oklab, var(--brand) 30%, transparent), transparent 60%),
+      radial-gradient(900px 520px at 100% -5%, color-mix(in oklab, var(--brand-accent) 10%, transparent), transparent 55%),
+      radial-gradient(900px 700px at 55% 115%, color-mix(in oklab, var(--brand-glow) 12%, transparent), transparent 60%);
+  }
+  h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.015em; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+  ::selection { @apply bg-brand-200 text-brand-900; }
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--color-muted) 35%, transparent) transparent; }
+}
+
+@layer components {
+  /* Glass card: translucent surface, hairline border, inner highlight and a soft brand-tinted shadow. */
+  .card {
+    @apply rounded-2xl border;
+    position: relative;
+    background-color: color-mix(in oklab, var(--color-surface) 86%, transparent);
+    border-color: color-mix(in oklab, var(--color-border) 85%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 1px 2px rgb(14 10 16 / 0.04), 0 12px 32px -18px color-mix(in oklab, var(--brand-deep) 30%, transparent);
+  }
+  .dark .card { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.7); }
+  /* Cursor spotlight: a glowing ring on the card border plus a faint inner light, following the pointer (see main.tsx). */
+  .card::after {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0;
+    background: radial-gradient(280px circle at var(--mx, -200px) var(--my, -200px), color-mix(in oklab, var(--brand-glow) 70%, transparent), color-mix(in oklab, var(--brand-accent) 35%, transparent) 35%, transparent 60%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    transition: opacity 300ms ease;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(420px circle at var(--mx, -200px) var(--my, -200px), color-mix(in oklab, var(--brand) 7%, transparent), transparent 50%);
+    transition: opacity 300ms ease;
+  }
+  .card:hover::after, .card:hover::before { opacity: 1; }
+  .card-hover { @apply transition duration-200; }
+  .card-hover:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 20px 44px -20px color-mix(in oklab, var(--brand) 45%, transparent); }
+  .dark .card-hover:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 20px 44px -18px color-mix(in oklab, var(--brand-glow) 35%, transparent); }
+
+  .glass { background-color: color-mix(in oklab, var(--color-surface) 72%, transparent); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
+
+  .skeleton {
+    @apply rounded-lg;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--color-muted) 12%, transparent) 0%, color-mix(in oklab, var(--color-muted) 24%, transparent) 50%, color-mix(in oklab, var(--color-muted) 12%, transparent) 100%);
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+  /* Fine film grain over the app background for depth */
+  .grain::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.035; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .dark .grain::before { mix-blend-mode: screen; opacity: 0.05; }
+
+  .text-gradient { background-image: linear-gradient(90deg, var(--color-brand-600), var(--brand-glow) 55%, var(--brand-accent)); background-clip: text; -webkit-background-clip: text; color: transparent; }
+  .dark .text-gradient { background-image: linear-gradient(90deg, var(--color-brand-300), var(--color-fuchsia-300) 50%, var(--color-gold-300)); }
+  /* Champagne-gold metallic text for premium accents */
+  .text-gold { background-image: linear-gradient(100deg, var(--color-gold-600), var(--color-gold-300) 45%, var(--brand-accent) 60%, var(--color-gold-300)); background-clip: text; -webkit-background-clip: text; color: transparent; }
+
+  /* Brand gradient used by hero banners and primary buttons */
+  .bg-brand-gradient { background-image: linear-gradient(135deg, var(--brand-deep) 0%, var(--brand) 50%, var(--brand-glow) 100%); }
+  .bg-aurora {
+    background-color: color-mix(in oklab, var(--brand-deep) 72%, #040305);
+    background-image:
+      radial-gradient(600px 320px at 0% 0%, color-mix(in oklab, var(--brand) 70%, transparent), transparent 60%),
+      radial-gradient(520px 300px at 100% 10%, color-mix(in oklab, var(--brand-accent) 38%, transparent), transparent 60%),
+      radial-gradient(560px 360px at 70% 120%, color-mix(in oklab, var(--brand-glow) 50%, transparent), transparent 60%);
+  }
+  /* Thin metallic hairline used to frame premium panels */
+  .ring-gold { box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand-accent) 45%, transparent); }
+  .bg-grid {
+    background-image: linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .bg-dots { background-image: radial-gradient(color-mix(in oklab, var(--color-muted) 22%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+
+  /* Sweep of light across a button on hover */
+  .btn-shine { position: relative; overflow: hidden; isolation: isolate; }
+  .btn-shine::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+    transform: translateX(-120%); transition: transform 650ms ease;
+  }
+  .btn-shine:hover::after { transform: translateX(120%); }
+}
+
+/* ---------- Festival decorations (components/Festive.tsx) ---------- */
+@keyframes fx-fall { from { transform: translate3d(0, -10vh, 0) rotate(0deg) } to { transform: translate3d(var(--dx, 30px), 110vh, 0) rotate(var(--rot, 360deg)) } }
+@keyframes fx-rise { from { transform: translate3d(0, 10vh, 0) scale(0.6); opacity: 0 } 15% { opacity: 1 } to { transform: translate3d(var(--dx, 20px), -110vh, 0) scale(1); opacity: 0 } }
+@keyframes fx-twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.7) } 50% { opacity: 1; transform: scale(1.15) } }
+@keyframes fx-sway { 0%, 100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
+@keyframes fx-burst { 0% { transform: scale(0.1); opacity: 0 } 15% { opacity: 1 } 70% { opacity: 0.9 } 100% { transform: scale(1); opacity: 0 } }
+@keyframes fx-flicker { 0%, 100% { transform: scaleY(1) translateY(0); opacity: 1 } 25% { transform: scaleY(1.12) translateY(-1px); opacity: 0.85 } 50% { transform: scaleY(0.92); opacity: 1 } 75% { transform: scaleY(1.06) translateY(-0.5px) } }
+@keyframes fx-drift { 0%, 100% { transform: translate3d(0, 0, 0) } 50% { transform: translate3d(var(--dx, 12px), -10px, 0) } }
+.fx-flame { transform-origin: 50% 100%; animation: fx-flicker 1.4s ease-in-out infinite; }
+.fx-sway { transform-origin: 50% 0; animation: fx-sway 4s ease-in-out infinite; }
+
+/* Smooth cross-fade for theme switches */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 350ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  .fx-layer { display: none !important; }
+}

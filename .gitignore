@@ -1,0 +1,24 @@
+## .NET
+server/bin/
+server/obj/
+server/wwwroot/
+publish/
+*.user
+.vs/
+
+## Node
+client/node_modules/
+client/dist/
+*.log
+
+## Local settings / secrets
+server/appsettings.*.local.json
+.env
+.env.*
+
+## Uploaded files (documents, resumes)
+server/App_Data/
+App_Data/
+
+## Development settings with secrets (copy appsettings.Development.example.json and fill in)
+server/appsettings.Development.json
