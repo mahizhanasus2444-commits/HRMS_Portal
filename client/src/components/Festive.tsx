@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Sparkles, X } from 'lucide-react'
 import { FESTIVALS, useBrand, type FestivalKey, type FestivalTheme } from '../lib/theme'
 import { cn } from '../lib/utils'
+import { FestiveScene, TopDecor } from './FestiveDecor'
 
 // Deterministic pseudo-random numbers so particles don't jump between renders.
 const rnd = (i: number, salt = 1) => { const x = Math.sin(i * 9301 + salt * 49297) * 233280; return x - Math.floor(x) }
@@ -168,7 +169,7 @@ function Lanterns({ palette }: { palette: FestivalTheme['palette'] }) {
 function Pookalam() {
   const rings = ['#facc15', '#f97316', '#dc2626', '#fde047', '#16a34a', '#f8fafc', '#a855f7']
   return (
-    <svg viewBox="0 0 140 140" className="h-full w-full" style={{ animation: 'spin 60s linear infinite' }}>
+    <svg viewBox="0 0 140 140" className="h-full w-full" style={{ animation: 'fx-spin 60s linear infinite' }}>
       {rings.map((c, i) => <circle key={i} cx="70" cy="70" r={66 - i * 9} fill={c} />)}
       {Array.from({ length: 12 }, (_, i) => <path key={i} transform={`rotate(${i * 30} 70 70)`} d="M70 8c7 10 7 18 0 26-7-8-7-16 0-26Z" fill="#7c2d12" opacity=".5" />)}
       <circle cx="70" cy="70" r="7" fill="#fff" />
@@ -263,6 +264,8 @@ export function FestiveBanner({ name }: { name?: string }) {
   return (
     <div className="relative mb-6 overflow-hidden rounded-3xl text-white shadow-[0_24px_60px_-28px_var(--brand)] ring-1 ring-white/15 animate-page-in"
       style={{ backgroundImage: `linear-gradient(120deg, ${t.banner[0]} 0%, ${t.banner[1]} 55%, ${t.banner[2]} 110%)` }}>
+      <FestiveScene themeKey={festival.themeKey} className="absolute inset-0 opacity-80" compact />
+      <TopDecor themeKey={festival.themeKey} />
       <FestiveLayer theme={t} density={0.5} />
       <div className="absolute inset-0 bg-grid opacity-40 [mask-image:linear-gradient(90deg,black,transparent_70%)]" />
       <div className="relative flex items-center gap-4 p-5 sm:p-6">

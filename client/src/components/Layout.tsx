@@ -7,7 +7,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useBrand } from '../lib/theme'
-import { FestiveBanner, FestiveLayer, StringLights } from './Festive'
+import { FestiveBanner, FestiveLayer } from './Festive'
+import { FestiveScene, TopDecor } from './FestiveDecor'
 import { useEmployeeLookup, useNotifications, useAction } from '../lib/queries'
 import { useNav, useQuickActions, routeMeta } from '../lib/nav'
 import { api } from '../lib/api'
@@ -285,6 +286,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-dvh">
+      {festival && <FestiveScene themeKey={festival.themeKey} className="fixed inset-0 z-0 opacity-55" />}
       <aside className={cn('fixed inset-y-3 left-3 z-30 hidden rounded-3xl shadow-[0_24px_60px_-24px_color-mix(in_oklab,var(--brand-deep)_75%,transparent)] transition-[width] duration-300 ease-out lg:block', rail ? 'w-20' : 'w-64')}>
         <Sidebar rail={rail} onToggleRail={() => setRail(!rail)} />
       </aside>
@@ -298,9 +300,9 @@ export default function Layout() {
         </div>
       )}
 
-      <div className={cn('transition-[padding] duration-300 ease-out', rail ? 'lg:pl-[6.5rem]' : 'lg:pl-[17.5rem]')}>
+      <div className={cn('relative z-[1] transition-[padding] duration-300 ease-out', rail ? 'lg:pl-[6.5rem]' : 'lg:pl-[17.5rem]')}>
         <header className="glass sticky top-3 z-20 mx-3 mt-3 flex h-15 items-center gap-3 overflow-hidden rounded-2xl border border-border/70 px-3 shadow-[0_10px_30px_-18px_color-mix(in_oklab,var(--brand-deep)_35%,transparent)] sm:px-4 lg:mr-5 lg:ml-0">
-          {festival && <StringLights theme={festival.theme} />}
+          {festival && <TopDecor themeKey={festival.themeKey} />}
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><MenuIcon className="size-5" /></Button>
           <div className="hidden min-w-0 shrink-0 items-center gap-2.5 md:flex">
             {meta && <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand-50 to-fuchsia-50 text-brand-600 ring-1 ring-brand-100 ring-inset dark:from-brand-500/15 dark:to-fuchsia-500/10 dark:text-brand-300 dark:ring-brand-500/20 [&>svg]:size-4.5">{meta.item.icon}</span>}

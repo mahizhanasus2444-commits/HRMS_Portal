@@ -6,6 +6,7 @@ import { ApiError } from '../lib/api'
 import { useBrand, type BrandCompany } from '../lib/theme'
 import { Button, Field, Input, Menu, MenuItem } from '../components/ui'
 import { FestivalArt, FestiveLayer } from '../components/Festive'
+import { FestiveScene } from '../components/FestiveDecor'
 import { cn } from '../lib/utils'
 
 const DEMO = ['admin', 'hr', 'manager', 'employee']
@@ -166,6 +167,7 @@ function AuroraLogin({ company, from }: LayoutProps) {
       <section className="relative m-3 hidden overflow-hidden rounded-[2rem] bg-aurora p-12 text-white ring-gold lg:flex lg:flex-col">
         <div className="pointer-events-none absolute inset-0 bg-grid opacity-60 [mask-image:radial-gradient(ellipse_at_30%_20%,black,transparent_75%)]" />
         <Orbs />
+        {festival && <FestiveScene themeKey={festival.themeKey} className="absolute inset-0" />}
         {festival && <FestiveLayer theme={festival.theme} />}
         <div className="relative flex items-center justify-between"><BrandMark company={company} /><FestivalPill /></div>
 
@@ -249,6 +251,7 @@ function SpotlightLogin({ company, from }: LayoutProps) {
     <div className="dark relative grid min-h-dvh place-items-center overflow-hidden bg-aurora p-4 text-white">
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-50 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
       <Orbs />
+      {festival && <FestiveScene themeKey={festival.themeKey} className="absolute inset-0" />}
       {festival && <FestiveLayer theme={festival.theme} density={1.2} />}
       {/* Giant monogram watermark */}
       <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -302,6 +305,7 @@ function EditorialLogin({ company, from }: LayoutProps) {
 
       <section className="relative m-3 hidden overflow-hidden rounded-[2rem] bg-brand-gradient p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute inset-0 bg-grid opacity-30" />
+        {festival && <FestiveScene themeKey={festival.themeKey} className="absolute inset-0" />}
         {festival && <FestiveLayer theme={festival.theme} />}
         <div aria-hidden className="pointer-events-none absolute -right-10 -bottom-16 font-display text-[22rem] leading-none font-extrabold tracking-tighter text-white/[0.07] select-none">{monogram(name)}</div>
         <div className="relative text-sm font-semibold tracking-[0.3em] text-white/70 uppercase">People platform</div>

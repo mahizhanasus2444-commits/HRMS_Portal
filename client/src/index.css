@@ -232,6 +232,12 @@
 @keyframes fx-burst { 0% { transform: scale(0.1); opacity: 0 } 15% { opacity: 1 } 70% { opacity: 0.9 } 100% { transform: scale(1); opacity: 0 } }
 @keyframes fx-flicker { 0%, 100% { transform: scaleY(1) translateY(0); opacity: 1 } 25% { transform: scaleY(1.12) translateY(-1px); opacity: 0.85 } 50% { transform: scaleY(0.92); opacity: 1 } 75% { transform: scaleY(1.06) translateY(-0.5px) } }
 @keyframes fx-drift { 0%, 100% { transform: translate3d(0, 0, 0) } 50% { transform: translate3d(var(--dx, 12px), -10px, 0) } }
+@keyframes fx-spin { to { transform: rotate(360deg) } }
+@keyframes fx-drip { 0%, 100% { transform: scaleY(.7) } 50% { transform: scaleY(1.15) } }
+@keyframes fx-shoot { 0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-25deg) } 3% { opacity: 1 } 14% { opacity: 0; transform: translate3d(-45vw, 22vh, 0) rotate(-25deg) } 100% { opacity: 0; transform: translate3d(-45vw, 22vh, 0) rotate(-25deg) } }
+@keyframes fx-kite { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-10deg) } 25% { transform: translate3d(24px, -18px, 0) rotate(6deg) } 50% { transform: translate3d(48px, 4px, 0) rotate(12deg) } 75% { transform: translate3d(18px, 16px, 0) rotate(-4deg) } }
+@keyframes fx-pop { 0% { opacity: 0; transform: scale(.2) } 8% { opacity: .9; transform: scale(1) } 60% { opacity: .55; transform: scale(1.05) } 100% { opacity: 0; transform: scale(1.12) } }
+@keyframes fx-nine { 0% { background: #ef444418 } 11% { background: #f9731618 } 22% { background: #facc1518 } 33% { background: #22c55e18 } 44% { background: #06b6d418 } 55% { background: #3b82f618 } 66% { background: #8b5cf618 } 77% { background: #ec489918 } 88% { background: #ffffff18 } 100% { background: #ef444418 } }
 .fx-flame { transform-origin: 50% 100%; animation: fx-flicker 1.4s ease-in-out infinite; }
 .fx-sway { transform-origin: 50% 0; animation: fx-sway 4s ease-in-out infinite; }
 

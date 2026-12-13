@@ -5,6 +5,7 @@ import {
   Badge, Button, Card, ConfirmDialog, Drawer, EmptyState, ErrorState, Field, Input, Modal, PageHeader, Select, Skeleton, Tabs, Textarea, useDebounced,
 } from '../../components/ui'
 import { FestivalArt, FestiveLayer } from '../../components/Festive'
+import { FestiveScene, TopDecor } from '../../components/FestiveDecor'
 import { api } from '../../lib/api'
 import { useAction, useEmployeeLookup } from '../../lib/queries'
 import { FESTIVALS, PRESETS, useBrand, type FestivalKey } from '../../lib/theme'
@@ -410,9 +411,11 @@ function Gallery() {
           return (
             <div key={k} className="card overflow-hidden">
               <div className="relative h-44 overflow-hidden text-white" style={{ backgroundImage: `linear-gradient(130deg, ${t.banner.join(', ')})` }}>
+                <FestiveScene themeKey={k} className="absolute inset-0" compact />
+                <TopDecor themeKey={k} />
                 <FestiveLayer theme={t} density={0.5} />
                 <FestivalArt themeKey={k} className="absolute right-3 bottom-2 h-28 w-40" />
-                <div className="relative p-4">
+                <div className="relative p-4 pt-7">
                   <div className="text-[11px] font-semibold tracking-wider text-white/75 uppercase">{t.tagline}</div>
                   <div className="mt-1 font-display text-xl font-extrabold">{t.emoji} {t.label}</div>
                 </div>
