@@ -22,13 +22,15 @@ let accessToken: string | null = null
 let refreshing: Promise<boolean> | null = null
 let onSessionExpired: (() => void) | null = null
 /** Dev-only offline sign-in (no backend): API failures must not sign the user out. */
-let offline = false
+/** True for front-end-only builds (Vercel): no request ever goes to /api. */
+const NO_BACKEND = import.meta.env.VITE_NO_BACKEND === 'true'
+let offline = NO_BACKEND
 
 export const tokenStore = {
   set(token: string | null) { accessToken = token },
   get: () => accessToken,
   onExpired(cb: () => void) { onSessionExpired = cb },
-  setOffline(v: boolean) { offline = v },
+  setOffline(v: boolean) { offline = v || NO_BACKEND },
 }
 
 let refreshInFlight: Promise<AuthResponse | null> | null = null

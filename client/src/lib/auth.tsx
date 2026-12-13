@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, refreshSession, tokenStore, type AuthResponse, type Me } from './api'
+import { api, ApiError, refreshSession, tokenStore, type AuthResponse, type Me } from './api'
 
 interface AuthState {
   user: Me | null
@@ -76,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(me)
       return me
     }
+    if (import.meta.env.VITE_NO_BACKEND === 'true') throw new ApiError(401, 'Invalid email/username or password.')
     const r = await api.post<AuthResponse>('/api/auth/login', { email, password, company })
     tokenStore.set(r.accessToken)
     qc.clear()

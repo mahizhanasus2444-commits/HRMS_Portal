@@ -3,8 +3,12 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
+// Front-end-only deployments (Vercel has no API): never call /api. Override with VITE_NO_BACKEND=false.
+const noBackend = process.env.VITE_NO_BACKEND ?? (process.env.VERCEL ? 'true' : 'false')
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: { 'import.meta.env.VITE_NO_BACKEND': JSON.stringify(noBackend) },
   server: {
     port: 5173,
     proxy: {
