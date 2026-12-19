@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQueryClient } from '@tanstack/react-query'
 import { mockGet } from './mock'
 import { api, ApiError, refreshSession, tokenStore, type AuthResponse, type Me } from './api'
+import { can, type Access } from './rbac'
+import { DEMO_ROLE_PEOPLE, findDemoLogin } from './demoPeople'
+import type { EmployeeDetail, Role } from './types'
 
 interface AuthState {
   user: Me | null
@@ -9,9 +12,15 @@ interface AuthState {
   login: (email: string, password: string, company?: string) => Promise<Me>
   logout: () => Promise<void>
   refreshMe: () => Promise<void>
+  /** Demo mode only: sign straight in as the demo person for a role. */
+  loginAsRole: (role: Role) => Promise<Me>
+  /** Rights check against the role hierarchy (Super Admin > Admin > Manager > Team Lead > Employee). */
+  can: (access: Access) => boolean
+  isTeamLead: boolean
   isManager: boolean
   isHr: boolean
   isAdmin: boolean
+  isSuperAdmin: boolean
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -42,6 +51,16 @@ function offlineUser(login: string, company?: string): Me {
   }
 }
 
+/** Builds the signed-in profile for a demo employee from the recorded demo data. */
+async function demoMe(employeeId: number, role: Role, company?: string): Promise<Me> {
+  const e = await mockGet<EmployeeDetail>(`/api/employees/${employeeId}`).catch(() => null)
+  if (!e) return { ...offlineUser('demo', company), role }
+  return {
+    userId: e.id, employeeId: e.id, name: e.name, email: e.email, role, designation: e.designation, department: e.department,
+    mustChangePassword: false, companyCode: company ?? null,
+  }
+}
+
 function matchesOffline(login: string, password: string) {
   return !!OFFLINE_LOGIN && login.trim().toLowerCase() === OFFLINE_LOGIN.login && password === OFFLINE_LOGIN.password
 }
@@ -68,24 +87,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshSession().then((r) => setUser(r?.user ?? null)).finally(() => setLoading(false))
   }, [qc])
 
+  const startOffline = useCallback((me: Me) => {
+    localStorage.setItem(OFFLINE_KEY, JSON.stringify(me))
+    tokenStore.setOffline(true)
+    qc.clear()
+    setUser(me)
+    return me
+  }, [qc])
+
+  const loginAsRole = useCallback(async (role: Role) => {
+    const pick = DEMO_ROLE_PEOPLE.find((d) => d.role === role) ?? DEMO_ROLE_PEOPLE[DEMO_ROLE_PEOPLE.length - 1]
+    if (role === 'SuperAdmin') {
+      const demo = await mockGet<Me>('/api/auth/me').catch(() => null)
+      if (demo) return startOffline({ ...demo, role, mustChangePassword: false })
+    }
+    return startOffline(await demoMe(pick.employeeId, role))
+  }, [startOffline])
+
   const login = useCallback(async (email: string, password: string, company?: string) => {
     if (matchesOffline(email, password)) {
       // Use the demo profile so the dashboard, leave balances etc. belong to the signed-in person.
       const demo = await mockGet<Me>('/api/auth/me').catch(() => null)
-      const me = demo ? { ...demo, mustChangePassword: false, companyCode: company ?? demo.companyCode } : offlineUser(email.trim(), company)
-      localStorage.setItem(OFFLINE_KEY, JSON.stringify(me))
-      tokenStore.setOffline(true)
-      qc.clear()
-      setUser(me)
-      return me
+      // The demo owner signs in as the Super Admin.
+      const me: Me = demo ? { ...demo, role: 'SuperAdmin', mustChangePassword: false, companyCode: company ?? demo.companyCode } : { ...offlineUser(email.trim(), company), role: 'SuperAdmin' }
+      return startOffline(me)
     }
+    const created = (tokenStore.isOffline() || !!OFFLINE_LOGIN) ? findDemoLogin(email, password) : null
+    if (created) return startOffline(await demoMe(created.id, created.role, company))
     if (import.meta.env.VITE_NO_BACKEND === 'true') throw new ApiError(401, 'Invalid email/username or password.')
     const r = await api.post<AuthResponse>('/api/auth/login', { email, password, company })
     tokenStore.set(r.accessToken)
     qc.clear()
     setUser(r.user)
     return r.user
-  }, [qc])
+  }, [qc, startOffline])
 
   const logout = useCallback(async () => {
     if (localStorage.getItem(OFFLINE_KEY)) {
@@ -107,12 +142,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthState>(() => {
     const role = user?.role
     return {
-      user, loading, login, logout, refreshMe,
-      isManager: role === 'Manager' || role === 'HR' || role === 'Admin',
-      isHr: role === 'HR' || role === 'Admin',
-      isAdmin: role === 'Admin',
+      user, loading, login, logout, refreshMe, loginAsRole,
+      can: (access: Access) => can(role, access),
+      isTeamLead: can(role, 'tl'),
+      isManager: can(role, 'manager'),
+      isHr: can(role, 'hr'),
+      isAdmin: can(role, 'admin'),
+      isSuperAdmin: can(role, 'superadmin'),
     }
-  }, [user, loading, login, logout, refreshMe])
+  }, [user, loading, login, logout, refreshMe, loginAsRole])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

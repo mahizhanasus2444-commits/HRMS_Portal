@@ -1,5 +1,6 @@
 ﻿import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { ROLE_LABEL } from '../lib/rbac'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { differenceInCalendarMonths, format } from 'date-fns'
@@ -89,7 +90,7 @@ export default function EmployeeProfile() {
                   <StatusBadge status={e.status} />
                   <StatusBadge status={e.workMode} />
                   <Badge>{humanize(e.employmentType)}</Badge>
-                  {isHr && e.role && e.role !== 'Employee' && <Badge tone="violet">{e.role}</Badge>}
+                  {isHr && e.role && e.role !== 'Employee' && <Badge tone="violet">{ROLE_LABEL[e.role]}</Badge>}
                 </div>
               </div>
             </div>

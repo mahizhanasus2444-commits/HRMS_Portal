@@ -35,7 +35,7 @@ function rangeFor(r: Range): [string, string] {
 }
 
 export default function ReportCenter() {
-  const { isManager, isHr } = useAuth()
+  const { isTeamLead: isManager, isHr } = useAuth()
   const [report, setReport] = useState<ReportKey>('inout')
   const [range, setRange] = useState<Range>('month')
   const [custom, setCustom] = useState<[string, string]>(() => rangeFor('month'))

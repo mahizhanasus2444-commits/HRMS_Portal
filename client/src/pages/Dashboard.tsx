@@ -82,7 +82,7 @@ const axisTick = { fill: 'var(--color-muted)', fontSize: 11 }
 
 // ---------------------------------------------------------------- page
 export default function Dashboard() {
-  const { user, isManager } = useAuth()
+  const { user, isTeamLead: isManager } = useAuth()
   const dash = useQuery({ queryKey: ['dashboard'], queryFn: () => api.get<DashboardData>('/api/dashboard'), refetchInterval: 5 * 60_000 })
   // Team insights load in parallel (separate request) so personal widgets never wait for company-wide aggregates.
   const team = useQuery({ queryKey: ['dashboard', 'team'], queryFn: () => api.get<Team>('/api/dashboard/team'), enabled: isManager, refetchInterval: 5 * 60_000 })

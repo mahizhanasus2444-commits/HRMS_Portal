@@ -8,6 +8,8 @@ import { Button, Field, Input, Menu, MenuItem } from '../components/ui'
 import { FestivalArt, FestiveLayer } from '../components/Festive'
 import { FestiveScene } from '../components/FestiveDecor'
 import { cn } from '../lib/utils'
+import { ROLE_HINT, ROLE_LABEL, ROLE_ORDER } from '../lib/rbac'
+import type { Role } from '../lib/types'
 
 const DEMO = ['admin', 'hr', 'manager', 'employee']
 const YEAR = new Date().getFullYear()
@@ -85,7 +87,7 @@ function FestivalPill({ dark = true }: { dark?: boolean }) {
 }
 
 function LoginForm({ company, from, variant = 'card' }: { company: BrandCompany | null; from: string; variant?: 'card' | 'glass' | 'plain' }) {
-  const { login } = useAuth()
+  const { login, loginAsRole } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -129,7 +131,23 @@ function LoginForm({ company, from, variant = 'card' }: { company: BrandCompany 
           Sign in {!busy && <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />}
         </Button>
       </form>
-      {import.meta.env.DEV && (
+      {import.meta.env.VITE_NO_BACKEND === 'true' && (
+        <div className={cn('mt-6 rounded-2xl border p-4', glass ? 'border-white/15 bg-white/[0.04]' : 'border-border bg-surface-2/60')}>
+          <div className={cn('text-xs font-semibold', glass ? 'text-white/80' : 'text-fg')}>Try a role (demo, view only)</div>
+          <div className={cn('mt-0.5 text-[11px]', glass ? 'text-white/55' : 'text-muted')}>Each role sees its own menu and rights.</div>
+          <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            {ROLE_ORDER.map((r: Role) => (
+              <button key={r} type="button" disabled={busy} title={ROLE_HINT[r]}
+                onClick={async () => { setBusy(true); try { await loginAsRole(r); navigate(from, { replace: true }) } finally { setBusy(false) } }}
+                className={cn('cursor-pointer rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition disabled:opacity-50',
+                  glass ? 'border-white/15 bg-white/[0.06] text-white/85 hover:border-white/40' : 'border-border bg-surface hover:border-brand-400 hover:text-brand-600')}>
+                {ROLE_LABEL[r]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {import.meta.env.DEV && import.meta.env.VITE_NO_BACKEND !== 'true' && (
         <div className={cn('mt-6 rounded-2xl border border-dashed p-4', glass ? 'border-white/15 bg-white/[0.04]' : 'border-border bg-surface-2/60')}>
           <div className={cn('text-xs font-medium', glass ? 'text-white/60' : 'text-muted')}>Demo accounts (development only). Password is in <code className="text-[11px]">server/appsettings.Development.json</code></div>
           <div className="mt-2 flex flex-wrap gap-1.5">

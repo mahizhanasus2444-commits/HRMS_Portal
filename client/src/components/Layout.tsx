@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useState } from 'react'
+import { ROLE_LABEL } from '../lib/rbac'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Command } from 'cmdk'
 import {
@@ -124,7 +125,7 @@ function Sidebar({ onNavigate, rail = false, onToggleRail }: { onNavigate?: () =
             <>
               <button type="button" className="min-w-0 flex-1 cursor-pointer text-left leading-tight" onClick={() => { onNavigate?.(); navigate('/profile') }}>
                 <span className="block truncate text-[13px] font-semibold">{user.name}</span>
-                <span className="block truncate text-[11px] text-muted">{user.role === 'Employee' ? user.designation : user.role}</span>
+                <span className="block truncate text-[11px] text-muted">{user.role === 'Employee' ? user.designation : ROLE_LABEL[user.role]}</span>
               </button>
               <button type="button" aria-label="Sign out" title="Sign out" onClick={() => logout().then(() => navigate('/login'))}
                 className="grid size-8 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-rose-600">

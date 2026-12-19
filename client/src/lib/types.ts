@@ -1,6 +1,6 @@
 ﻿// DTOs mirroring the ASP.NET API (JSON is camelCase; enums are strings; DateOnly = "yyyy-MM-dd"; DateTime = UTC ISO).
 
-export type Role = 'Employee' | 'Manager' | 'HR' | 'Admin'
+export type Role = 'Employee' | 'TeamLead' | 'Manager' | 'HR' | 'Admin' | 'SuperAdmin'
 export type RequestStatus = 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'
 export type TimesheetStatus = 'Draft' | 'Submitted' | 'Approved' | 'Rejected'
 export type EmployeeStatus = 'Active' | 'Probation' | 'OnNotice' | 'Exited'

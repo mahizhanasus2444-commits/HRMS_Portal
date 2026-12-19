@@ -4,9 +4,10 @@ import {
   LayoutDashboard, Clock, Timer, Plane, Hourglass, Inbox, Users, Network, BarChart3, Settings, CalendarCheck, UserRound, FileBarChart2, ShieldCheck, Palette, ReceiptIndianRupee, Award, Wallet, BadgeIndianRupee, PieChart, ClipboardList, CalendarCog, Wrench, FolderLock, FolderCheck, BriefcaseBusiness, IdCard, UserCheck, LifeBuoy, KanbanSquare, NotebookPen, FileWarning, Gauge, MessagesSquare, Headset, Activity, Rocket, CalendarDays, MonitorPlay, HeartPulse,
 } from 'lucide-react'
 import { useAuth } from './auth'
+import type { Access } from './rbac'
 import { useApprovalSummary } from './queries'
 
-export type Access = 'all' | 'manager' | 'hr' | 'admin'
+export type { Access }
 export interface NavItem { to: string; label: string; icon: ReactNode; end?: boolean; access?: Access; badge?: 'approvals'; description?: string }
 export interface NavGroup { title: string; items: NavItem[] }
 
@@ -37,10 +38,10 @@ export const NAV: NavGroup[] = [
     { to: '/incidents', label: 'Incident reports', icon: <FileWarning />, description: 'Root-cause analyses for incidents' },
   ] },
   { title: 'Team', items: [
-    { to: '/approvals', label: 'Approvals', icon: <Inbox />, access: 'manager', badge: 'approvals', description: 'Everything waiting for your decision' },
-    { to: '/attendance/team', label: 'Team attendance', icon: <CalendarCheck />, access: 'manager', description: 'Live board of who is in today' },
-    { to: '/tasks/dashboard', label: 'Task dashboard', icon: <Gauge />, access: 'manager', description: 'Delivery health and delays' },
-    { to: '/tasks/reviews', label: 'Weekly reviews', icon: <MessagesSquare />, description: 'One-on-ones and review notes' },
+    { to: '/approvals', label: 'Approvals', icon: <Inbox />, access: 'tl', badge: 'approvals', description: 'Everything waiting for your decision' },
+    { to: '/attendance/team', label: 'Team attendance', icon: <CalendarCheck />, access: 'tl', description: 'Live board of who is in today' },
+    { to: '/tasks/dashboard', label: 'Task dashboard', icon: <Gauge />, access: 'tl', description: 'Delivery health and delays' },
+    { to: '/tasks/reviews', label: 'Weekly reviews', icon: <MessagesSquare />, access: 'tl', description: 'One-on-ones and review notes' },
     { to: '/support/monitoring', label: 'Support monitoring', icon: <Activity />, access: 'manager', description: 'Workload and TAT per level' },
     { to: '/attendance/shifts', label: 'Shift roster', icon: <CalendarCog />, access: 'manager', description: 'Monthly shift grid and week-offs' },
     { to: '/attendance/reports', label: 'Attendance reports', icon: <FileBarChart2 />, access: 'manager', description: 'Monthly, late, early, overtime, LOP and more' },
@@ -58,12 +59,12 @@ export const NAV: NavGroup[] = [
     { to: '/documents/hr', label: 'Document tracker', icon: <FolderCheck />, access: 'hr', description: 'Who has submitted what; verify or reject' },
     { to: '/documents/background', label: 'Background checks', icon: <ShieldCheck />, access: 'hr', description: 'Background verification for new joiners' },
     { to: '/documents/id-cards', label: 'ID cards', icon: <IdCard />, access: 'hr', description: 'Design and print employee ID cards' },
-    { to: '/payroll', label: 'Payroll', icon: <Wallet />, access: 'hr', end: true, description: 'Monthly runs: attendance, variables, payslips, publish' },
-    { to: '/payroll/salary', label: 'Salaries', icon: <BadgeIndianRupee />, access: 'hr', description: 'Salary structures, letters and bank details' },
-    { to: '/payroll/cost', label: 'Payroll cost', icon: <PieChart />, access: 'hr', description: 'Salary cost vs logged hours' },
-    { to: '/admin', label: 'HR settings', icon: <Settings />, access: 'hr', end: true, description: 'Masters, policies and the audit log' },
-    { to: '/admin/access', label: 'Roles & access', icon: <ShieldCheck />, access: 'hr', description: 'Accounts, role permissions and sign-in history' },
-    { to: '/admin/branding', label: 'Branding & themes', icon: <Palette />, access: 'hr', description: 'Company colours, login pages and festival themes' },
+    { to: '/payroll', label: 'Payroll', icon: <Wallet />, access: 'admin', end: true, description: 'Monthly runs: attendance, variables, payslips, publish' },
+    { to: '/payroll/salary', label: 'Salaries', icon: <BadgeIndianRupee />, access: 'admin', description: 'Salary structures, letters and bank details' },
+    { to: '/payroll/cost', label: 'Payroll cost', icon: <PieChart />, access: 'admin', description: 'Salary cost vs logged hours' },
+    { to: '/admin', label: 'HR settings', icon: <Settings />, access: 'admin', end: true, description: 'Masters, policies and the audit log' },
+    { to: '/admin/access', label: 'Roles & access', icon: <ShieldCheck />, access: 'superadmin', description: 'Accounts, role permissions and sign-in history' },
+    { to: '/admin/branding', label: 'Branding & themes', icon: <Palette />, access: 'superadmin', description: 'Company colours, login pages and festival themes' },
   ] },
 ]
 
@@ -80,8 +81,8 @@ export const QUICK: QuickAction[] = [
   { to: '/attendance/requests?new=OnDuty', label: 'On-duty request', icon: <ClipboardList />, tint: 'from-teal-400 to-emerald-600' },
 ]
 export function useQuickActions() {
-  const { isManager, isHr, isAdmin } = useAuth()
-  return QUICK.filter((q) => !q.access || q.access === 'all' || (q.access === 'manager' && isManager) || (q.access === 'hr' && isHr) || (q.access === 'admin' && isAdmin))
+  const { can } = useAuth()
+  return QUICK.filter((q) => can(q.access ?? 'all'))
 }
 
 const EXTRA: NavItem[] = [
@@ -89,9 +90,9 @@ const EXTRA: NavItem[] = [
 ]
 
 export function useNav() {
-  const { isManager, isHr, isAdmin } = useAuth()
-  const { data: summary } = useApprovalSummary(isManager)
-  const allowed = (a: Access = 'all') => a === 'all' || (a === 'manager' && isManager) || (a === 'hr' && isHr) || (a === 'admin' && isAdmin)
+  const { can, isTeamLead } = useAuth()
+  const { data: summary } = useApprovalSummary(isTeamLead)
+  const allowed = (a: Access = 'all') => can(a)
   return NAV
     .map((g) => ({ title: g.title, items: g.items.filter((i) => allowed(i.access)).map((i) => ({ ...i, count: i.badge === 'approvals' ? summary?.total : undefined })) }))
     .filter((g) => g.items.length > 0)

@@ -5,6 +5,7 @@
  *
  * Refresh it by running the API with seed data and re-running the capture script (see README).
  */
+import { withDemoPeople } from '../demoPeople'
 type Store = Record<string, unknown>
 
 let store: Promise<Store> | null = null
@@ -73,6 +74,10 @@ function withTodaysFestival(data: Store, branding: unknown) {
 }
 
 export async function mockGet<T>(url: string): Promise<T> {
+  return withDemoPeople(url, await recordedGet<unknown>(url)) as T
+}
+
+async function recordedGet<T>(url: string): Promise<T> {
   const data = await load()
   if (pathOf(url) === '/api/public/branding') {
     const keys = Object.keys(data).filter((k) => pathOf(k) === '/api/public/branding')

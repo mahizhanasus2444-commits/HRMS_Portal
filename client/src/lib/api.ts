@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { MockMiss, mockGet, mockWrite, preloadMock } from './mock'
+import type { Role } from './types'
 
 /**
  * Tiny fetch client.
@@ -38,6 +39,8 @@ export const tokenStore = {
     offline = v || NO_BACKEND
     if (offline) preloadMock()
   },
+  /** True when requests go to the built-in demo data instead of the API. */
+  isOffline: () => offline,
 }
 
 let refreshInFlight: Promise<AuthResponse | null> | null = null
@@ -157,7 +160,7 @@ export interface Me {
   employeeId: number
   name: string
   email: string
-  role: 'Employee' | 'Manager' | 'HR' | 'Admin'
+  role: Role
   designation: string
   department: string
   mustChangePassword: boolean

@@ -3,7 +3,9 @@ import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Briefcase, Check, ChevronDown, Copy, HeartPulse, KeyRound, Search, ShieldCheck, Sparkles, User, X } from 'lucide-react'
-import { api, ApiError } from '../lib/api'
+import { api, ApiError, tokenStore } from '../lib/api'
+import { ROLE_HINT, ROLE_LABEL, assignableRoles, rankOf, reportsToRoles } from '../lib/rbac'
+import { addDemoPerson, demoRoleOf } from '../lib/demoPeople'
 import { useAuth } from '../lib/auth'
 import { useDepartments, useDesignations, useEmployeeLookup } from '../lib/queries'
 import type { EmployeeDetail, EmployeeStatus, EmploymentType, Gender, Role, UpsertEmployee, WorkMode } from '../lib/types'
@@ -16,7 +18,6 @@ const GENDERS: Gender[] = ['Male', 'Female', 'Other']
 const EMPLOYMENT_TYPES: EmploymentType[] = ['FullTime', 'PartTime', 'Contract', 'Intern']
 const STATUSES: EmployeeStatus[] = ['Active', 'Probation', 'OnNotice', 'Exited']
 const WORK_MODES: WorkMode[] = ['Office', 'Hybrid', 'Remote']
-const ROLES: Role[] = ['Employee', 'Manager', 'HR', 'Admin']
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 
 interface FormState {
@@ -28,7 +29,7 @@ interface FormState {
   skills: string; bio: string; role: Role
 }
 
-function initialState(e?: EmployeeDetail): FormState {
+function initialState(e?: EmployeeDetail, defaultRole: Role = 'Employee'): FormState {
   return {
     firstName: e?.firstName ?? '', lastName: e?.lastName ?? '', email: e?.email ?? '', phone: e?.phone ?? '',
     gender: e?.gender ?? 'Male', dateOfBirth: e?.dateOfBirth ?? '',
@@ -37,7 +38,7 @@ function initialState(e?: EmployeeDetail): FormState {
     workMode: e?.workMode ?? 'Office', workLocation: e?.workLocation ?? '',
     dateOfJoining: e?.dateOfJoining ?? isoDate(new Date()), dateOfExit: e?.dateOfExit ?? '',
     address: e?.address ?? '', bloodGroup: e?.bloodGroup ?? '', emergencyContactName: e?.emergencyContactName ?? '',
-    emergencyContactPhone: e?.emergencyContactPhone ?? '', skills: e?.skills ?? '', bio: e?.bio ?? '', role: e?.role ?? 'Employee',
+    emergencyContactPhone: e?.emergencyContactPhone ?? '', skills: e?.skills ?? '', bio: e?.bio ?? '', role: e?.role ?? defaultRole,
   }
 }
 
@@ -76,11 +77,13 @@ export default function EmployeeForm({ open, onClose, employee }: { open: boolea
 function EmployeeFormDrawer({ employee, onClose, onCreated }: {
   employee?: EmployeeDetail; onClose: () => void; onCreated: (c: CreatedEmployee & { name: string; email: string }) => void }) {
   const isEdit = !!employee
-  const { isAdmin, user } = useAuth()
+  const { user } = useAuth()
   const qc = useQueryClient()
   const departments = useDepartments()
   const designations = useDesignations()
-  const [form, setForm] = useState<FormState>(() => initialState(employee))
+  const lookup = useEmployeeLookup()
+  const assignable = assignableRoles(user?.role)
+  const [form, setForm] = useState<FormState>(() => initialState(employee, assignable.includes('Employee') ? 'Employee' : assignable[assignable.length - 1]))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const formId = useId()
 
@@ -95,7 +98,20 @@ function EmployeeFormDrawer({ employee, onClose, onCreated }: {
   }
 
   const save = useMutation<CreatedEmployee | void, ApiError, UpsertEmployee>({
-    mutationFn: (body) => (isEdit ? api.put(`/api/employees/${employee.id}`, body) : api.post<CreatedEmployee>('/api/employees', body)),
+    mutationFn: async (body) => {
+      if (isEdit) return api.put(`/api/employees/${employee.id}`, body)
+      if (tokenStore.isOffline()) {
+        // Demo mode: keep the new employee in this browser so they can sign in and appear in lists.
+        try {
+          return addDemoPerson(body, {
+            department: departments.data?.find((d) => d.id === body.departmentId)?.name ?? '',
+            designation: designations.data?.find((d) => d.id === body.designationId)?.title ?? '',
+            managerName: lookup.data?.find((m) => m.id === body.managerId)?.name ?? null,
+          })
+        } catch (e) { throw new ApiError(409, e instanceof Error ? e.message : 'Could not add the employee.') }
+      }
+      return api.post<CreatedEmployee>('/api/employees', body)
+    },
     onSuccess: (res, body) => {
       qc.invalidateQueries({ queryKey: ['employees'] })
       qc.invalidateQueries({ queryKey: ['departments'] })
@@ -125,8 +141,17 @@ function EmployeeFormDrawer({ employee, onClose, onCreated }: {
   })
 
   const editingSelf = isEdit && employee.id === user?.employeeId
-  const targetIsAdmin = isEdit && employee.role === 'Admin'
-  const roleLocked = editingSelf || (targetIsAdmin && !isAdmin)
+  // You can only manage people below your own level.
+  const targetAtOrAbove = isEdit && rankOf(employee.role) >= rankOf(user?.role) && user?.role !== 'SuperAdmin'
+  const roleLocked = editingSelf || targetAtOrAbove
+  const roleOptions = roleLocked || !assignable.includes(form.role) ? [form.role, ...assignable.filter((r) => r !== form.role)] : assignable
+  const managerRoles = reportsToRoles(form.role)
+  const changeRole = (r: Role) => {
+    set('role', r)
+    // Drop a reporting manager who is no longer a valid choice for this role.
+    const m = lookup.data?.find((x) => x.id === form.managerId)
+    if (m && !reportsToRoles(r).includes(demoRoleOf(m.id, m.designation))) set('managerId', null)
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -184,6 +209,27 @@ function EmployeeFormDrawer({ employee, onClose, onCreated }: {
           </Field>
         </Section>
 
+        <Section icon={<ShieldCheck />} title="Role & rights">
+          <Field label="Portal role" required error={err('role')} className="sm:col-span-2"
+            hint={editingSelf ? 'You cannot change your own role.' : targetAtOrAbove ? 'Only someone above this person can change their role.'
+              : `You can give roles below your own (${ROLE_LABEL[user?.role ?? 'Employee']}). The role decides the menu and rights.`}>
+            <div role="radiogroup" aria-label="Portal role" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {roleOptions.map((r) => {
+                const disabled = roleLocked || !assignable.includes(r)
+                const active = form.role === r
+                return (
+                  <button key={r} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => changeRole(r)}
+                    className={cn('rounded-xl border px-3 py-2.5 text-left text-sm transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
+                      active ? 'border-brand-500 bg-brand-50 text-brand-700 ring-4 ring-brand-500/10 dark:bg-brand-500/10 dark:text-brand-200' : 'border-border hover:bg-surface-2')}>
+                    <div className="font-medium">{ROLE_LABEL[r]}</div>
+                    <div className="mt-0.5 text-[11px] text-muted">{ROLE_HINT[r]}</div>
+                  </button>
+                )
+              })}
+            </div>
+          </Field>
+        </Section>
+
         <Section icon={<Briefcase />} title="Job details">
           <Field label="Employee code" error={err('employeeCode')} hint={isEdit ? 'Codes cannot be changed after creation.' : 'Leave blank to auto-generate (e.g. STS-0042).'}>
             <Input id={fid('employeeCode')} value={form.employeeCode} disabled={isEdit} onChange={(e) => set('employeeCode', e.target.value.toUpperCase())} aria-invalid={!!err('employeeCode')} placeholder="Auto" maxLength={20} />
@@ -200,8 +246,10 @@ function EmployeeFormDrawer({ employee, onClose, onCreated }: {
               {designationsSorted.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
             </Select>
           </Field>
-          <Field label="Reporting manager" error={err('managerId')}>
-            <ManagerPicker id={fid('managerId')} value={form.managerId} excludeId={employee?.id} invalid={!!err('managerId')} onChange={(v) => set('managerId', v)} />
+          <Field label="Reporting manager" error={err('managerId')}
+            hint={managerRoles.length ? `Showing ${managerRoles.map((r) => ROLE_LABEL[r] + 's').join(' and ')}` : 'A Super Admin reports to no one.'}>
+            <ManagerPicker id={fid('managerId')} value={form.managerId} excludeId={employee?.id} invalid={!!err('managerId')} roles={managerRoles}
+              disabled={!managerRoles.length} onChange={(v) => set('managerId', v)} />
           </Field>
           <Field label="Employment type" required>
             <Select id={fid('employmentType')} value={form.employmentType} onChange={(e) => set('employmentType', e.target.value as EmploymentType)}>
@@ -266,42 +314,19 @@ function EmployeeFormDrawer({ employee, onClose, onCreated }: {
           </Field>
         </Section>
 
-        <Section icon={<ShieldCheck />} title="Access">
-          <Field label="Portal role" error={err('role')} className="sm:col-span-2"
-            hint={editingSelf ? 'You cannot change your own role.' : targetIsAdmin && !isAdmin ? 'Only an Admin can change an Admin’s role.' : 'Controls what this person can see and approve.'}>
-            <div role="radiogroup" aria-label="Portal role" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {ROLES.map((r) => {
-                const disabled = roleLocked || (r === 'Admin' && !isAdmin)
-                const active = form.role === r
-                return (
-                  <button key={r} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => set('role', r)}
-                    className={cn('rounded-xl border px-3 py-2.5 text-left text-sm transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
-                      active ? 'border-brand-500 bg-brand-50 text-brand-700 ring-4 ring-brand-500/10 dark:bg-brand-500/10 dark:text-brand-200' : 'border-border hover:bg-surface-2')}>
-                    <div className="font-medium">{r}</div>
-                    <div className="mt-0.5 text-[11px] text-muted">{ROLE_HINT[r]}</div>
-                  </button>
-                )
-              })}
-            </div>
-          </Field>
-          {!isEdit && (
-            <div className="flex gap-3 rounded-xl border border-border bg-surface-2 p-3 text-xs text-muted sm:col-span-2">
-              <KeyRound className="mt-0.5 size-4 shrink-0 text-brand-500" />
-              A temporary password is generated when you create the employee. They'll be asked to set their own password on first sign-in.
-            </div>
-          )}
-        </Section>
+        {!isEdit && (
+          <div className="flex gap-3 rounded-xl border border-border bg-surface-2 p-3 text-xs text-muted">
+            <KeyRound className="mt-0.5 size-4 shrink-0 text-brand-500" />
+            {tokenStore.isOffline()
+              ? 'Demo mode: a temporary password is generated and the employee is saved in this browser only. Sign out and sign in with their email and that password to see their menu.'
+              : "A temporary password is generated when you create the employee. They'll be asked to set their own password on first sign-in."}
+          </div>
+        )}
       </form>
     </Drawer>
   )
 }
 
-const ROLE_HINT: Record<Role, string> = {
-  Employee: 'Self-service',
-  Manager: 'Approves team',
-  HR: 'Manages people',
-  Admin: 'Full access',
-}
 
 function splitSkills(s: string | null | undefined) {
   return [...new Set((s ?? '').split(',').map((x) => x.trim()).filter(Boolean))]
@@ -320,7 +345,8 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
 }
 
 /** Searchable combobox over the employee lookup list. */
-function ManagerPicker({ id, value, onChange, excludeId, invalid }: { id: string; value: number | null; onChange: (v: number | null) => void; excludeId?: number; invalid?: boolean }) {
+function ManagerPicker({ id, value, onChange, excludeId, invalid, roles, disabled }: {
+  id: string; value: number | null; onChange: (v: number | null) => void; excludeId?: number; invalid?: boolean; roles: Role[]; disabled?: boolean }) {
   const lookup = useEmployeeLookup()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -333,9 +359,10 @@ function ManagerPicker({ id, value, onChange, excludeId, invalid }: { id: string
     const q = query.trim().toLowerCase()
     return (lookup.data ?? [])
       .filter((e) => e.id !== excludeId)
+      .filter((e) => roles.includes(demoRoleOf(e.id, e.designation)))
       .filter((e) => !q || e.name.toLowerCase().includes(q) || e.employeeCode.toLowerCase().includes(q) || e.designation.toLowerCase().includes(q) || e.department.toLowerCase().includes(q))
       .slice(0, 50)
-  }, [lookup.data, query, excludeId])
+  }, [lookup.data, query, excludeId, roles])
 
   const close = () => { setOpen(false); setQuery('') }
   const choose = (v: number | null) => { onChange(v); close() }
@@ -358,6 +385,7 @@ function ManagerPicker({ id, value, onChange, excludeId, invalid }: { id: string
           placeholder={lookup.isLoading ? 'Loading…' : selected ? 'Search to change manager' : 'Search by name or code'}
           role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-invalid={invalid}
           aria-activedescendant={open && options[active] ? `${listId}-${options[active].id}` : undefined}
+          disabled={disabled}
           onFocus={() => { setOpen(true); setActive(0) }} onClick={() => setOpen(true)}
           onChange={(e) => { setQuery(e.target.value); setActive(0); setOpen(true) }} onKeyDown={onKey} />
         <div className="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center">
@@ -382,6 +410,7 @@ function ManagerPicker({ id, value, onChange, excludeId, invalid }: { id: string
                 <span className="block truncate text-sm font-medium">{o.name}</span>
                 <span className="block truncate text-xs text-muted">{o.designation} · {o.department}</span>
               </span>
+              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10.5px] font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-200">{ROLE_LABEL[demoRoleOf(o.id, o.designation)]}</span>
               <span className="text-[11px] text-muted tabular">{o.employeeCode}</span>
               {o.id === value && <Check className="size-4 text-brand-600" />}
             </li>
