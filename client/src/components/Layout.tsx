@@ -36,48 +36,46 @@ function Sidebar({ onNavigate, rail = false, onToggleRail }: { onNavigate?: () =
   const monogram = brandName.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'S'
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden rounded-[inherit] bg-aurora text-white">
-      <div className="pointer-events-none absolute inset-0 bg-grid opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent_45%)]" />
-      <div className="pointer-events-none absolute -top-24 -left-16 size-64 animate-float rounded-full bg-brand-500/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -right-16 size-56 animate-float rounded-full bg-fuchsia-500/20 blur-3xl [animation-delay:-5s]" />
+    <div className="relative flex h-full flex-col overflow-hidden rounded-[inherit] bg-surface text-fg ring-1 ring-border">
+      <div className="pointer-events-none absolute -top-24 -left-16 size-64 rounded-full bg-brand-400/15 blur-3xl" />
       {festival && <FestiveLayer theme={festival.theme} density={0.35} />}
 
       <div className={cn('relative flex h-18 items-center gap-3', rail ? 'justify-center px-2' : 'px-5')}>
         <div role={rail && onToggleRail ? 'button' : undefined} tabIndex={rail && onToggleRail ? 0 : undefined}
           onClick={rail ? onToggleRail : undefined} onKeyDown={(e) => { if (rail && onToggleRail && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onToggleRail() } }}
           title={rail ? 'Expand menu' : undefined}
-          className={cn('relative grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-gradient font-display text-[15px] font-extrabold shadow-[0_8px_24px_-6px_var(--brand-glow)] ring-1 ring-[color-mix(in_oklab,var(--brand-accent)_55%,transparent)]',
+          className={cn('relative grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-gradient font-display text-[15px] font-extrabold shadow-[0_8px_24px_-6px_var(--brand-glow)] text-white ring-1 ring-white/30 ring-inset',
             rail && onToggleRail && 'cursor-pointer transition hover:scale-105')}>
           {festival ? <span className="text-lg">{festival.theme.emoji}</span> : monogram}
         </div>
         {!rail && (
           <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate font-display text-[16px] font-bold tracking-tight">{brandName} <span className="text-gold">People</span></div>
-            <div className="truncate text-[11px] font-medium text-white/55">{festival ? `${festival.theme.emoji} ${festival.name} edition` : 'HR workspace'}</div>
+            <div className="truncate font-display text-[16px] font-bold tracking-tight">{brandName} <span className="text-brand-600 dark:text-brand-300">People</span></div>
+            <div className="truncate text-[11px] font-medium text-muted">{festival ? `${festival.theme.emoji} ${festival.name} edition` : 'HR workspace'}</div>
           </div>
         )}
         {onToggleRail && !rail && (
           <button type="button" onClick={onToggleRail} aria-label="Collapse sidebar" title="Collapse sidebar"
-            className="grid size-8 cursor-pointer place-items-center rounded-lg text-white/50 transition hover:bg-white/10 hover:text-white"><PanelLeftClose className="size-4" /></button>
+            className="grid size-8 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-fg"><PanelLeftClose className="size-4" /></button>
         )}
       </div>
 
       <button type="button" onClick={() => { onNavigate?.(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true })) }}
         title="Search (Ctrl K)" aria-label="Search pages and people"
-        className={cn('relative mb-2 flex cursor-pointer items-center rounded-[13px] bg-white/[0.05] text-[13px] text-white/55 ring-1 ring-white/10 transition hover:bg-white/[0.09] hover:text-white/80 [&>svg]:size-4',
+        className={cn('relative mb-2 flex cursor-pointer items-center rounded-[13px] bg-surface-2 text-[13px] text-muted ring-1 ring-border transition hover:bg-brand-50 hover:text-fg hover:ring-brand-200 dark:hover:bg-brand-500/10 [&>svg]:size-4',
           rail ? 'mx-auto size-10 justify-center' : 'mx-4 gap-2.5 px-3 py-2.5')}>
         <Search />
-        {!rail && <><span className="flex-1 text-left">Jump to…</span><kbd className="rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[10px] text-white/60">Ctrl K</kbd></>}
+        {!rail && <><span className="flex-1 text-left">Jump to…</span><kbd className="rounded-md bg-surface px-1.5 py-0.5 font-sans text-[10px] text-muted ring-1 ring-border">Ctrl K</kbd></>}
       </button>
 
-      <nav className={cn('relative flex-1 overflow-x-hidden overflow-y-auto py-2 [scrollbar-color:rgb(255_255_255/0.15)_transparent]', rail ? 'space-y-3 px-2' : 'space-y-2.5 px-3')}>
+      <nav className={cn('relative flex-1 overflow-x-hidden overflow-y-auto py-2 [scrollbar-color:var(--color-border)_transparent]', rail ? 'space-y-3 px-2' : 'space-y-2.5 px-3')}>
         {groups.map((g) => {
           const isClosed = !rail && closed.includes(g.title) && !g.items.some((i) => location.pathname === i.to || location.pathname.startsWith(i.to + '/'))
           return (
             <div key={g.title}>
-              {rail ? <div className="mx-auto mb-1.5 h-px w-8 bg-white/10" /> : (
+              {rail ? <div className="mx-auto mb-1.5 h-px w-8 bg-border" /> : (
                 <button type="button" onClick={() => toggle(g.title)}
-                  className="group flex w-full cursor-pointer items-center px-3 pb-1.5 text-[10.5px] font-semibold tracking-[0.14em] text-white/40 uppercase transition hover:text-white/70">
+                  className="group flex w-full cursor-pointer items-center px-3 pb-1.5 text-[10.5px] font-semibold tracking-[0.14em] text-muted/80 uppercase transition hover:text-fg">
                   <span className="flex-1 text-left">{g.title}</span>
                   <ChevronDown className={cn('size-3.5 transition-transform duration-200', isClosed && '-rotate-90')} />
                 </button>
@@ -89,19 +87,19 @@ function Sidebar({ onNavigate, rail = false, onToggleRail }: { onNavigate?: () =
                       className={({ isActive }) => cn('group relative flex items-center rounded-[14px] text-[13.5px] font-medium transition-all duration-200',
                         rail ? 'justify-center p-1.5' : 'gap-3 px-2 py-1.5',
                         isActive
-                          ? 'bg-gradient-to-r from-white/[0.14] to-white/[0.04] text-white ring-1 ring-white/15'
-                          : 'text-white/70 hover:bg-white/[0.06] hover:text-white')}>
+                          ? 'bg-brand-50 font-semibold text-brand-700 ring-1 ring-brand-100 dark:bg-brand-500/15 dark:text-brand-200 dark:ring-brand-500/25'
+                          : 'text-fg/75 hover:bg-surface-2 hover:text-fg')}>
                       {({ isActive }) => (
                         <>
-                          {isActive && <span className={cn('absolute top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-gold-400 shadow-[0_0_12px_var(--brand-accent)]', rail ? '-left-2' : '-left-3')} />}
+                          {isActive && <span className={cn('absolute top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brand-600 dark:bg-brand-400', rail ? '-left-2' : '-left-3')} />}
                           <span className={cn('grid size-8 shrink-0 place-items-center rounded-[10px] transition-all duration-200 [&>svg]:size-[17px]',
                             isActive
                               ? 'bg-brand-gradient text-white shadow-[0_6px_16px_-6px_var(--brand-glow)] ring-1 ring-white/20'
-                              : 'bg-white/[0.05] text-white/70 group-hover:bg-white/[0.09] group-hover:text-white')}>{i.icon}</span>
+                              : 'bg-surface-2 text-muted group-hover:bg-brand-50 group-hover:text-brand-600 dark:group-hover:bg-brand-500/15 dark:group-hover:text-brand-300')}>{i.icon}</span>
                           {!rail && <span className="flex-1 truncate">{i.label}</span>}
                           {!!i.count && (rail
                             ? <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-rose-500 shadow-[0_0_8px_rgb(244_63_94/0.9)]" />
-                            : <span className={cn('rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular', isActive ? 'bg-gold-400 text-[var(--brand-deep)] shadow-[0_4px_12px_-4px_var(--brand-accent)]' : 'bg-white/[0.12] text-white/85')}>{i.count}</span>)}
+                            : <span className={cn('rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular', isActive ? 'bg-brand-600 text-white' : 'bg-surface-2 text-muted ring-1 ring-border')}>{i.count}</span>)}
                         </>
                       )}
                     </NavLink>
@@ -115,21 +113,21 @@ function Sidebar({ onNavigate, rail = false, onToggleRail }: { onNavigate?: () =
 
       {rail && onToggleRail && (
         <button type="button" onClick={onToggleRail} aria-label="Expand sidebar" title="Expand sidebar"
-          className="relative mx-auto mb-2 grid size-9 cursor-pointer place-items-center rounded-lg text-white/50 transition hover:bg-white/10 hover:text-white"><PanelLeftOpen className="size-4" /></button>
+          className="relative mx-auto mb-2 grid size-9 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-fg"><PanelLeftOpen className="size-4" /></button>
       )}
       {user && (
-        <div className={cn('relative m-3 flex items-center rounded-2xl border border-white/10 bg-white/[0.06] backdrop-blur', rail ? 'justify-center p-1.5' : 'gap-3 p-2.5')}>
+        <div className={cn('relative m-3 flex items-center rounded-2xl border border-border bg-surface-2/70', rail ? 'justify-center p-1.5' : 'gap-3 p-2.5')}>
           <button type="button" className="cursor-pointer rounded-full" title={user.name} onClick={() => { onNavigate?.(); navigate('/profile') }}>
-            <Avatar id={user.employeeId} name={user.name} size="sm" className="ring-white/20" />
+            <Avatar id={user.employeeId} name={user.name} size="sm" />
           </button>
           {!rail && (
             <>
               <button type="button" className="min-w-0 flex-1 cursor-pointer text-left leading-tight" onClick={() => { onNavigate?.(); navigate('/profile') }}>
                 <span className="block truncate text-[13px] font-semibold">{user.name}</span>
-                <span className="block truncate text-[11px] text-white/55">{user.role === 'Employee' ? user.designation : user.role}</span>
+                <span className="block truncate text-[11px] text-muted">{user.role === 'Employee' ? user.designation : user.role}</span>
               </button>
               <button type="button" aria-label="Sign out" title="Sign out" onClick={() => logout().then(() => navigate('/login'))}
-                className="grid size-8 cursor-pointer place-items-center rounded-lg text-white/60 transition hover:bg-white/10 hover:text-white">
+                className="grid size-8 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-rose-600">
                 <LogOut className="size-4" />
               </button>
             </>
@@ -309,7 +307,7 @@ export default function Layout() {
   return (
     <div className="min-h-dvh">
       {festival && <FestiveScene themeKey={festival.themeKey} className="fixed inset-0 z-0 opacity-55" />}
-      <aside className={cn('fixed inset-y-3 left-3 z-30 hidden rounded-3xl shadow-[0_24px_60px_-24px_color-mix(in_oklab,var(--brand-deep)_75%,transparent)] transition-[width] duration-300 ease-out lg:block', rail ? 'w-20' : 'w-64')}>
+      <aside className={cn('fixed inset-y-3 left-3 z-30 hidden rounded-3xl shadow-[0_24px_60px_-30px_color-mix(in_oklab,var(--brand-deep)_45%,transparent)] transition-[width] duration-300 ease-out lg:block', rail ? 'w-20' : 'w-64')}>
         <Sidebar rail={rail} onToggleRail={() => setRail(!rail)} onNavigate={() => { if (!rail) setRail(true) }} />
         <button type="button" onClick={() => setRail(!rail)} aria-label={rail ? 'Expand menu' : 'Collapse menu'} title={`${rail ? 'Expand' : 'Collapse'} menu (Ctrl B)`}
           className="absolute top-[30px] -right-3 z-10 grid size-6 cursor-pointer place-items-center rounded-full bg-surface text-fg shadow-[0_4px_12px_-2px_color-mix(in_oklab,var(--brand-deep)_45%,transparent)] ring-1 ring-border transition hover:scale-110 hover:text-brand-600">
@@ -321,7 +319,7 @@ export default function Layout() {
           <div className="absolute inset-0 animate-fade-in bg-slate-950/50 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
           <aside className="absolute inset-y-2 left-2 w-72 animate-slide-up rounded-3xl shadow-2xl">
             <Sidebar onNavigate={() => setMobileOpen(false)} />
-            <button type="button" className="absolute top-4 right-4 grid size-8 cursor-pointer place-items-center rounded-lg text-white/70 hover:bg-white/10" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X className="size-4" /></button>
+            <button type="button" className="absolute top-4 right-4 grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X className="size-4" /></button>
           </aside>
         </div>
       )}

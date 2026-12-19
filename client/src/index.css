@@ -13,10 +13,10 @@
  * Default: burgundy + champagne gold.
  */
 :root {
-  --brand: #9b2348;
-  --brand-deep: #3b0a1b;
-  --brand-glow: #d9577f;
-  --brand-accent: #d8a75e;
+  --brand: #2563eb;
+  --brand-deep: #0b1d4a;
+  --brand-glow: #60a5fa;
+  --brand-accent: #0ea5e9;
   --brand-mid: color-mix(in oklab, var(--brand) 55%, var(--brand-glow));
 }
 

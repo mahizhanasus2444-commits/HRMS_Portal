@@ -6,8 +6,9 @@ import { useAuth } from './auth'
 // ---------------------------------------------------------------- palettes
 export interface Palette { brand: string; deep: string; glow: string; accent: string }
 
-/** Company palette presets offered in Branding & themes. Burgundy + champagne gold is the house default. */
+/** Company palette presets offered in Branding & themes. Royal blue on white is the house default. */
 export const PRESETS: Record<string, Palette & { label: string }> = {
+  blue: { label: 'Royal blue', brand: '#2563eb', deep: '#0b1d4a', glow: '#60a5fa', accent: '#0ea5e9' },
   burgundy: { label: 'Burgundy', brand: '#9b2348', deep: '#3b0a1b', glow: '#d9577f', accent: '#d8a75e' },
   merlot: { label: 'Merlot', brand: '#7a1f3d', deep: '#2a0712', glow: '#b8476b', accent: '#e2b878' },
   emerald: { label: 'Emerald', brand: '#0f8a6a', deep: '#052e26', glow: '#34d3a6', accent: '#e3c27a' },
@@ -133,7 +134,7 @@ export function applyPalette(p: Palette) {
 }
 
 export const companyPalette = (c: BrandCompany | null): Palette =>
-  c ? { brand: c.brandColor, deep: c.deepColor, glow: c.glowColor, accent: c.accentColor } : PRESETS.burgundy
+  c ? { brand: c.brandColor, deep: c.deepColor, glow: c.glowColor, accent: c.accentColor } : PRESETS.blue
 
 // ---------------------------------------------------------------- context
 interface BrandState {

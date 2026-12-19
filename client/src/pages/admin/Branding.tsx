@@ -113,8 +113,8 @@ function Companies() {
 
 function CompanyEditor({ company, onClose }: { company: CompanyRow | null; onClose: () => void }) {
   const [f, setF] = useState(() => company ?? {
-    id: 0, code: '', name: '', shortName: '', tagline: '', website: '', palette: 'burgundy', brandColor: PRESETS.burgundy.brand, deepColor: PRESETS.burgundy.deep,
-    glowColor: PRESETS.burgundy.glow, accentColor: PRESETS.burgundy.accent, loginStyle: 'Aurora' as LoginStyle, defaultMode: 'System' as Mode,
+    id: 0, code: '', name: '', shortName: '', tagline: '', website: '', palette: 'blue', brandColor: PRESETS.blue.brand, deepColor: PRESETS.blue.deep,
+    glowColor: PRESETS.blue.glow, accentColor: PRESETS.blue.accent, loginStyle: 'Aurora' as LoginStyle, defaultMode: 'System' as Mode,
     festivalThemes: true, isDefault: false, isActive: true, employees: 0,
   })
   const [errors, setErrors] = useState<Record<string, string>>({})

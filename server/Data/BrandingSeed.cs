@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hrms.Api.Data;
 
-/// <summary>Seeds the default company (burgundy brand), two demo brands and the festival calendar. Idempotent.</summary>
+/// <summary>Seeds the default company (royal blue brand), two demo brands and the festival calendar. Idempotent.</summary>
 public static class BrandingSeed
 {
     public static async Task SeedAsync(HrmsDbContext db, CompanyOptions options, bool demo, CancellationToken ct = default)
@@ -16,7 +16,7 @@ public static class BrandingSeed
             db.Add(new Company
                 {
                     Code = code, Name = name, ShortName = name, Tagline = "Your people, beautifully organised.", IsDefault = true,
-                    Palette = "burgundy", BrandColor = "#9b2348", DeepColor = "#3b0a1b", GlowColor = "#d9577f", AccentColor = "#d8a75e",
+                    Palette = "blue", BrandColor = "#2563eb", DeepColor = "#0b1d4a", GlowColor = "#60a5fa", AccentColor = "#0ea5e9",
                     LoginStyle = LoginStyle.Aurora, DefaultMode = ThemeMode.System,
                 });
             if (demo) db.AddRange(
@@ -34,6 +34,11 @@ public static class BrandingSeed
                 });
             await db.SaveChangesAsync(ct);
         }
+
+        // Default company still on the untouched old burgundy seed: move it to the new royal blue house colours.
+        var legacy = await db.Set<Company>().Where(c => c.IsDefault && c.Palette == "burgundy" && c.BrandColor == "#9b2348" && c.DeepColor == "#3b0a1b").ToListAsync(ct);
+        foreach (var c in legacy) { c.Palette = "blue"; c.BrandColor = "#2563eb"; c.DeepColor = "#0b1d4a"; c.GlowColor = "#60a5fa"; c.AccentColor = "#0ea5e9"; }
+        if (legacy.Count > 0) await db.SaveChangesAsync(ct);
 
         // Databases seeded before festival themes became single-day: shrink the untouched seed windows.
         (string key, string from, string to, string day)[] oldWindows =
